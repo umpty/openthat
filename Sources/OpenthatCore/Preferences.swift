@@ -1,11 +1,32 @@
 package import Foundation
 
+/// What a shortcut can do in every program.
+package enum Action: String, CaseIterable, Sendable {
+  case line
+  case clipboard
+
+  /// Option and space opens the line until another one is chosen. The others have none.
+  package var standard: Shortcut? {
+    self == .line ? Shortcut(keyCode: 49, character: nil, modifiers: .option) : nil
+  }
+
+  fileprivate var key: String { "shortcut.\(rawValue)" }
+}
+
 package struct Preferences: Sendable, Equatable {
-  /// Opens the line from every program. Option and space until another one is chosen.
-  package var shortcut: Shortcut? = Shortcut(keyCode: 49, character: nil, modifiers: .option)
+  package var shortcuts: [Action: Shortcut] = Action.allCases.reduce(into: [:]) {
+    $0[$1] = $1.standard
+  }
   package var isInMenuBar = true
   package var findsFiles = true
   package var findsSettings = true
+  package var keepsClipboard = false
+  /// How long something that was copied stays.
+  package var clipboardDays = 30
+  /// The programs whose copies are not kept, by their identifiers.
+  package var leftOut: Set<String> = []
+
+  package static let daysToChoose = [1, 7, 30, 90, 365]
 
   package init() {}
 }
@@ -22,10 +43,12 @@ extension UserDefaults: PreferencesStorage {}
 @MainActor
 package final class PreferencesStore {
   private enum Key {
-    static let shortcut = "shortcut"
     static let isInMenuBar = "isInMenuBar"
     static let findsFiles = "findsFiles"
     static let findsSettings = "findsSettings"
+    static let keepsClipboard = "keepsClipboard"
+    static let clipboardDays = "clipboardDays"
+    static let leftOut = "leftOut"
     static let hasStarted = "hasStarted"
   }
 
@@ -46,13 +69,21 @@ package final class PreferencesStore {
     result.isInMenuBar = flag(Key.isInMenuBar, result.isInMenuBar)
     result.findsFiles = flag(Key.findsFiles, result.findsFiles)
     result.findsSettings = flag(Key.findsSettings, result.findsSettings)
-    // No data at all means none was wished, and data that cannot be read leaves the standard one.
-    if let data = storage.object(forKey: Key.shortcut) as? Data {
+    result.keepsClipboard = flag(Key.keepsClipboard, result.keepsClipboard)
+    if let days = storage.object(forKey: Key.clipboardDays) as? Int,
+      Preferences.daysToChoose.contains(days)
+    {
+      result.clipboardDays = days
+    }
+    result.leftOut = Set(storage.object(forKey: Key.leftOut) as? [String] ?? [])
+    // Empty data means that none was wished, and data that cannot be read leaves the standard one.
+    for action in Action.allCases {
+      guard let data = storage.object(forKey: action.key) as? Data else { continue }
       let shortcut = try? JSONDecoder().decode(Shortcut.self, from: data)
       if data.isEmpty {
-        result.shortcut = nil
+        result.shortcuts[action] = nil
       } else if let shortcut, shortcut.isUsable {
-        result.shortcut = shortcut
+        result.shortcuts[action] = shortcut
       }
     }
     current = result
@@ -64,13 +95,16 @@ package final class PreferencesStore {
     var next = current
     change(&next)
     guard next != current else { return }
-    if next.shortcut != current.shortcut {
-      let data = next.shortcut.flatMap { try? JSONEncoder().encode($0) } ?? Data()
-      storage.set(data, forKey: Key.shortcut)
+    for action in Action.allCases where next.shortcuts[action] != current.shortcuts[action] {
+      let data = next.shortcuts[action].flatMap { try? JSONEncoder().encode($0) } ?? Data()
+      storage.set(data, forKey: action.key)
     }
     storage.set(next.isInMenuBar, forKey: Key.isInMenuBar)
     storage.set(next.findsFiles, forKey: Key.findsFiles)
     storage.set(next.findsSettings, forKey: Key.findsSettings)
+    storage.set(next.keepsClipboard, forKey: Key.keepsClipboard)
+    storage.set(next.clipboardDays, forKey: Key.clipboardDays)
+    storage.set(next.leftOut.sorted(), forKey: Key.leftOut)
     current = next
     changed()
   }

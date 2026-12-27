@@ -21,7 +21,10 @@ let bankRates = Rates(
   day: DateComponents(year: 2026, month: 12, day: 24), perEuro: ["USD": 1.095, "GBP": 0.84])
 
 /// A Mac that only does what a test says.
-final class FakeMac: Catalog, FileFinder, Opener, SymbolSource, RatesSource, Clipboard, LoginItem {
+final class FakeMac: Catalog, FileFinder, Opener, SymbolSource, RatesSource, Clipboard, LoginItem,
+  ClipboardWatch,
+  Paster
+{
   struct Refused: Error {}
 
   var now = Date(timeIntervalSince1970: 1_798_000_000)
@@ -45,6 +48,13 @@ final class FakeMac: Catalog, FileFinder, Opener, SymbolSource, RatesSource, Cli
   var state = LoginState.off
   var refusal: LoginState?
   var hasOpenedSettings = false
+  var access = ClipboardAccess.allowed
+  var asks: [String] = []
+  private(set) var copied: ((Copied) -> Void)?
+  private(set) var leavingOut: (() -> Set<String>)?
+  var isAllowed = false
+  var written: Copied?
+  var pastes = 0
   let hotKeys = FakeHotKeys()
   let folder = FileManager.default.temporaryDirectory.appending(
     path: "openthat-\(UUID().uuidString)")
@@ -100,11 +110,25 @@ final class FakeMac: Catalog, FileFinder, Opener, SymbolSource, RatesSource, Cli
   }
   func openSettings() { hasOpenedSettings = true }
 
+  func start(leavingOut: @escaping () -> Set<String>, copied: @escaping (Copied) -> Void) {
+    self.leavingOut = leavingOut
+    self.copied = copied
+  }
+  func stop() { copied = nil }
+  func ask() { asks.append("asked") }
+  func copy(_ copied: Copied) -> Bool {
+    if !refusesClipboard { written = copied }
+    return !refusesClipboard
+  }
+  func paste() { pastes += 1 }
+
   var surroundings: Surroundings {
     Surroundings(
       now: { self.now }, locale: { self.locale }, folder: folder, catalog: self, files: self,
-      opener: self, symbols: self, rates: self, clipboard: self, login: self, hotKeys: hotKeys,
-      character: { _ in "t" })
+      opener: self, symbols: self, rates: self, clipboard: self, watch: self, paster: self,
+      login: self, hotKeys: hotKeys, character: { _ in "t" },
+      programName: { $0 == "com.example.letterbox" ? "Letterbox" : nil },
+      programIdentifier: { "com.example.\($0.deletingPathExtension().lastPathComponent)" })
   }
 }
 
@@ -144,6 +168,10 @@ final class FakeHotKeys: HotKeys {
       self?.heard = nil
     }
   }
+}
+
+func copy(_ text: String, _ source: String? = "com.example.letterbox") -> Copied {
+  Copied(forms: [.text: Data(text.utf8)], source: source)
 }
 
 /// A line on a Mac of its own.

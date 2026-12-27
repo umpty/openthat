@@ -78,5 +78,7 @@ extension KeyboardLayout {
 package enum ShortcutProblem: Error, Sendable, Equatable {
   case usedByApplication
   case usedBySystem
+  /// Another action of this application has it.
+  case usedHere
   case refused
 }

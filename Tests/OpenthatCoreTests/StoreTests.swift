@@ -89,39 +89,46 @@ struct PreferencesTests {
     let storage = MemoryStorage()
     let store = PreferencesStore(storage: storage)
     #expect(store.isNew && store.current == Preferences())
-    #expect(store.current.shortcut?.label == "⌥Space")
+    #expect(store.current.shortcuts[.line]?.label == "⌥Space")
     var changes = 0
     store.changed = { changes += 1 }
     store.start()
     store.update {
-      $0.shortcut = Shortcut(keyCode: 3, character: "f", modifiers: [.control, .command])
+      $0.shortcuts[.clipboard] = Shortcut(
+        keyCode: 3, character: "f", modifiers: [.control, .command])
       $0.isInMenuBar = false
       $0.findsFiles = false
       $0.findsSettings = false
+      $0.keepsClipboard = true
+      $0.clipboardDays = 7
+      $0.leftOut = ["com.example.bank"]
     }
     store.update { _ in }
     #expect(changes == 1)
     let again = PreferencesStore(storage: storage)
     #expect(!again.isNew && again.current == store.current)
-    again.update { $0.shortcut = nil }
-    #expect(PreferencesStore(storage: storage).current.shortcut == nil)
+    again.update { $0.shortcuts[.line] = nil }
+    #expect(PreferencesStore(storage: storage).current.shortcuts[.line] == nil)
   }
 
   @Test func a_value_that_is_wrong_falls_back_alone() {
     let storage = MemoryStorage()
     storage.values = [
-      "shortcut": Data("x".utf8), "isInMenuBar": "yes?", "findsFiles": false, "findsSettings": 7.5,
+      "shortcut.line": Data("x".utf8), "clipboardDays": -3, "leftOut": 1, "isInMenuBar": "yes?",
+      "findsFiles": false, "findsSettings": 7.5,
     ]
     let preferences = PreferencesStore(storage: storage).current
-    #expect(preferences.shortcut == Preferences().shortcut)
+    #expect(preferences.shortcuts == Preferences().shortcuts)
+    #expect(preferences.clipboardDays == 30 && preferences.leftOut.isEmpty)
     #expect(preferences.isInMenuBar && !preferences.findsFiles)
   }
 
   @Test func a_shortcut_without_a_modifier_is_not_taken() throws {
     let storage = MemoryStorage()
     storage.values = [
-      "shortcut": try JSONEncoder().encode(Shortcut(keyCode: 0, character: "a", modifiers: .shift))
+      "shortcut.line": try JSONEncoder().encode(
+        Shortcut(keyCode: 0, character: "a", modifiers: .shift))
     ]
-    #expect(PreferencesStore(storage: storage).current.shortcut == Preferences().shortcut)
+    #expect(PreferencesStore(storage: storage).current.shortcuts == Preferences().shortcuts)
   }
 }

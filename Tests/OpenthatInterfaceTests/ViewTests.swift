@@ -127,11 +127,14 @@ struct ViewTests {
   @Test func the_line_stays_where_it_is_on_every_screen() {
     let screen = NSRect(x: 100, y: 50, width: 1440, height: 900)
     let (low, high) = (
-      LinePanel.place(in: screen, height: 56), LinePanel.place(in: screen, height: 300)
+      LinePanel.place(in: screen, size: NSSize(width: 640, height: 56)),
+      LinePanel.place(in: screen, size: NSSize(width: 640, height: 300))
     )
     #expect(low.maxY == high.maxY && low.midX == screen.midX && screen.contains(high))
     #expect(
-      LinePanel.place(in: NSRect(x: 0, y: 0, width: 500, height: 400), height: 56).width == 468)
+      LinePanel.place(
+        in: NSRect(x: 0, y: 0, width: 500, height: 400), size: NSSize(width: 640, height: 56)
+      ).width == 468)
   }
 
   @Test func draws_the_settings_in_every_state() async throws {
@@ -144,12 +147,22 @@ struct ViewTests {
         mac.hotKeys.problem = .usedByApplication
         mac.state = .refused
         mac.rates = nil
+        mac.access = .refused
+        application.store.update {
+          $0.keepsClipboard = true
+          $0.shortcuts[.clipboard] = Shortcut(keyCode: 9, character: "v", modifiers: .option)
+          $0.leftOut = ["com.example.letterbox", "com.example.unknown"]
+        }
+        application.history.refreshAccess()
         await application.model.open()
       }
       for isDark in [false, true] {
-        let view = NSHostingView(rootView: application.settingsView())
-        try Pictures.draw(
-          Pictures.window(view, dark: isDark), "settings-\(state)-\(isDark ? "dark" : "light")")
+        for page in SettingsPage.allCases {
+          let view = NSHostingView(rootView: application.settingsView(page))
+          try Pictures.draw(
+            Pictures.window(view, dark: isDark),
+            "settings-\(page.rawValue)-\(state)-\(isDark ? "dark" : "light")")
+        }
       }
     }
   }

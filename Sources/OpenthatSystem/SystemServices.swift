@@ -11,6 +11,8 @@ package final class SystemClipboard: Clipboard {
 
   package func write(_ text: String) -> Bool {
     pasteboard.clearContents()
+    // The mark keeps it out of our own history.
+    pasteboard.setData(Data(), forType: .init(ClipRules.own))
     return pasteboard.setString(text, forType: .string)
   }
 }

@@ -12,13 +12,18 @@ package enum Theme {
 
   enum Size {
     static let line = CGSize(width: 640, height: 56)
+    static let clipboard = CGSize(width: 760, height: 456)
+    static let clipList: CGFloat = 304
+    static let clipRows = 9
+    static let foot: CGFloat = 40
+    static let caption: CGFloat = 80
     static let row: CGFloat = 36
     static let symbol: CGFloat = 24
     /// Around the rows.
     static let edge: CGFloat = 4
     static let mostRows = 8
     static let border: CGFloat = 1
-    static let settings: CGFloat = 480
+    static let settings: CGFloat = 520
     static let shortcut: CGFloat = 128
     static let menuBarMark: CGFloat = 16
   }
@@ -50,6 +55,12 @@ package enum Theme {
       return isDark
         ? NSColor(srgbRed: 0.663, green: 0.69, blue: 0.725, alpha: 1)
         : NSColor(srgbRed: 0.361, green: 0.388, blue: 0.424, alpha: 1)
+    }
+    static let side = NSColor(name: nil) { appearance in
+      let isDark = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+      return isDark
+        ? NSColor(srgbRed: 0.141, green: 0.157, blue: 0.176, alpha: 1)
+        : NSColor(srgbRed: 0.949, green: 0.953, blue: 0.961, alpha: 1)
     }
     static let border = NSColor.separatorColor
     static let selected = NSColor.selectedContentBackgroundColor

@@ -1,5 +1,5 @@
 import Observation
-package import OpenthatCore
+import OpenthatCore
 package import SwiftUI
 
 @Observable
@@ -27,43 +27,6 @@ package final class LoginModel {
   package func openSettings() { item.openSettings() }
 }
 
-/// What the settings show and change.
-@Observable
-package final class SettingsModel {
-  package private(set) var preferences: Preferences
-  package private(set) var hasChoices = false
-  package private(set) var couldNotForget = false
-  @ObservationIgnored private let store: PreferencesStore
-  @ObservationIgnored private let line: LineModel
-
-  package init(store: PreferencesStore, line: LineModel) {
-    self.store = store
-    self.line = line
-    preferences = store.current
-    refresh()
-  }
-
-  package func refresh() {
-    preferences = store.current
-    hasChoices = line.hasChoices
-  }
-
-  package func update(_ change: (inout Preferences) -> Void) {
-    store.update(change)
-    preferences = store.current
-  }
-
-  package func forget() {
-    do {
-      try line.forgetChoices()
-      couldNotForget = false
-    } catch {
-      couldNotForget = true
-    }
-    refresh()
-  }
-}
-
 package struct GeneralView: View {
   private let settings: SettingsModel
   private let login: LoginModel
@@ -80,10 +43,7 @@ package struct GeneralView: View {
   package var body: some View {
     Form {
       Section {
-        LabeledContent("Shortcut") {
-          ShortcutField(model: shortcut).frame(width: Theme.Size.shortcut)
-        }
-        if let problem = shortcut.problem { failure(problem) }
+        ShortcutRow("Shortcut", shortcut)
         Toggle(
           "Open at login", isOn: Binding(get: { login.state == .on }, set: { login.set($0) }))
         if login.state == .refused {
@@ -91,13 +51,13 @@ package struct GeneralView: View {
             Button("Open System Settings", action: login.openSettings)
           }
         } else if login.hasFailed {
-          failure("Not allowed by macOS")
+          Failure("Not allowed by macOS")
         }
-        Toggle("Show in menu bar", isOn: binding(\.isInMenuBar))
+        Toggle("Show in menu bar", isOn: settings.binding(\.isInMenuBar))
       }
       Section("Search") {
-        Toggle("Files", isOn: binding(\.findsFiles))
-        Toggle("System Settings", isOn: binding(\.findsSettings))
+        Toggle("Files", isOn: settings.binding(\.findsFiles))
+        Toggle("System Settings", isOn: settings.binding(\.findsSettings))
         LabeledContent("Exchange rates") {
           if let day { Text(day).foregroundStyle(.secondary) }
           if money.rates != nil { Button("Remove", action: money.remove) }
@@ -106,11 +66,11 @@ package struct GeneralView: View {
           }
           .disabled(money.isFetching)
         }
-        if money.hasFailed { failure("No exchange rates from \(Rates.source)") }
+        if money.hasFailed { Failure("No exchange rates from \(Rates.source)") }
         LabeledContent("Learned choices") {
           Button("Forget", action: settings.forget).disabled(!settings.hasChoices)
         }
-        if settings.couldNotForget { failure("Could not be removed") }
+        if settings.couldNotForget { Failure("Could not be removed") }
       }
     }
     .formStyle(.grouped)
@@ -126,17 +86,5 @@ package struct GeneralView: View {
     let calendar = Calendar(identifier: .gregorian)
     return money.rates.flatMap { calendar.date(from: $0.day) }?.formatted(
       Date.FormatStyle(calendar: calendar).day().month().year())
-  }
-
-  private func failure(_ text: String) -> some View {
-    Label(text, systemImage: "exclamationmark.triangle").foregroundStyle(.red)
-  }
-
-  private func binding<Value>(_ path: WritableKeyPath<Preferences, Value>) -> Binding<Value> {
-    Binding {
-      settings.preferences[keyPath: path]
-    } set: { value in
-      settings.update { $0[keyPath: path] = value }
-    }
   }
 }

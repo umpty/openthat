@@ -1,19 +1,30 @@
 package import AppKit
-import OpenthatCore
-import SwiftUI
+package import SwiftUI
+
+package enum SettingsPage: String, CaseIterable, Sendable {
+  case general = "General"
+  case clipboard = "Clipboard"
+
+  var symbol: String {
+    switch self {
+    case .general: "gearshape"
+    case .clipboard: "doc.on.clipboard"
+    }
+  }
+}
 
 /// The settings. They are made when they are opened and let go of when they are closed.
 package final class SettingsWindow: NSObject, NSWindowDelegate {
   private static let mostAttempts = 40
 
   package private(set) var window: NSWindow?
-  private let content: () -> GeneralView
+  private let content: (SettingsPage) -> AnyView
   private let presenceChanged: (Bool) -> Void
   private let askForFront: () -> Void
   private var isComing = false
 
   package init(
-    content: @escaping () -> GeneralView, presenceChanged: @escaping (Bool) -> Void,
+    content: @escaping (SettingsPage) -> AnyView, presenceChanged: @escaping (Bool) -> Void,
     askForFront: @escaping () -> Void
   ) {
     self.content = content
@@ -22,21 +33,33 @@ package final class SettingsWindow: NSObject, NSWindowDelegate {
   }
 
   private func make() -> NSWindow {
-    let controller = NSHostingController(rootView: content())
-    controller.sizingOptions = .preferredContentSize
-    let window = NSWindow(contentViewController: controller)
-    window.title = "openthat settings"
+    let tabs = NSTabViewController()
+    tabs.tabStyle = .toolbar
+    for page in SettingsPage.allCases {
+      let controller = NSHostingController(rootView: content(page))
+      controller.sizingOptions = .preferredContentSize
+      controller.title = page.rawValue
+      let item = NSTabViewItem(viewController: controller)
+      item.label = page.rawValue
+      item.image = NSImage(systemSymbolName: page.symbol, accessibilityDescription: nil)
+      tabs.addTabViewItem(item)
+    }
+    let window = NSWindow(contentViewController: tabs)
     window.styleMask = [.titled, .closable]
+    window.toolbarStyle = .preference
     window.isReleasedWhenClosed = false
     window.delegate = self
     window.center()
     return window
   }
 
-  package func show() {
-    if let window, window.isVisible, isComing { return }
+  package func show(_ page: SettingsPage?) {
+    if page == nil, let window, window.isVisible, isComing { return }
     let window = window ?? make()
     self.window = window
+    if let page, let tabs = window.contentViewController as? NSTabViewController {
+      tabs.selectedTabViewItemIndex = SettingsPage.allCases.firstIndex(of: page) ?? 0
+    }
     presenceChanged(true)
     NSApp.activate()
     window.makeKeyAndOrderFront(nil)

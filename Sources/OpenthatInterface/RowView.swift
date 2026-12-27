@@ -6,19 +6,19 @@ package final class RowView: NSView {
   private let symbol = NSImageView()
   private let title = RowView.label(Theme.Face.title)
   private let detail = RowView.label(Theme.Face.detail)
-  package private(set) var row: Row?
   package private(set) var isSelected = false
   var pressed: () -> Void = {}
   var hovered: () -> Void = {}
 
-  init() {
+  /// A file is known by both ends of its name, and a text by its start.
+  init(cutting: NSLineBreakMode = .byTruncatingMiddle) {
     super.init(frame: .zero)
     wantsLayer = true
     layer?.cornerRadius = Theme.Radius.row
     layer?.cornerCurve = .continuous
     symbol.imageScaling = .scaleProportionallyDown
     symbol.setAccessibilityElement(false)
-    title.lineBreakMode = .byTruncatingMiddle
+    title.lineBreakMode = cutting
     detail.lineBreakMode = .byTruncatingHead
     detail.alignment = .right
     for view in [symbol, title, detail] { addSubview(view) }
@@ -36,13 +36,11 @@ package final class RowView: NSView {
     return label
   }
 
-  func show(_ row: Row, isSelected: Bool, picture: NSImage?) {
-    if self.row != row {
-      self.row = row
-      title.stringValue = row.title
-      detail.stringValue = row.detail
-      setAccessibilityLabel(
-        row.detail.isEmpty ? row.title : "\(row.title), \(row.detail)")
+  func show(_ name: String, _ place: String, isSelected: Bool, picture: NSImage?) {
+    if title.stringValue != name || detail.stringValue != place {
+      title.stringValue = name
+      detail.stringValue = place
+      setAccessibilityLabel(place.isEmpty ? name : "\(name), \(place)")
       needsLayout = true
     }
     if symbol.image !== picture { symbol.image = picture }
