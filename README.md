@@ -2,7 +2,7 @@
 
 # openthat
 
-Opens applications, settings and files and calculates from one line, for macOS.
+Opens applications, settings and files from one line, calculates, keeps a clipboard history and snippets, and arranges windows, for macOS.
 
 Not released yet.
 
