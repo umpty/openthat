@@ -66,6 +66,14 @@ package final class SettingsModel {
     update { $0.leftOut.formUnion(found) }
   }
 
+  package func isHidden(_ entry: Entry) -> Bool { preferences.hidden.contains(entry.id) }
+
+  package func setHidden(_ isHidden: Bool, _ entry: Entry) {
+    update {
+      if isHidden { $0.hidden.insert(entry.id) } else { $0.hidden.remove(entry.id) }
+    }
+  }
+
   package func binding<Value>(_ path: WritableKeyPath<Preferences, Value>) -> Binding<Value> {
     Binding {
       self.preferences[keyPath: path]

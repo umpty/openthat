@@ -43,6 +43,7 @@ A calculation has its answer in the line, and return copies it:
 | ↑ ↓ or ⇥ | Choose |
 | ↩ | Open, or copy the answer |
 | ⌘↩ | Show in the Finder |
+| ⌘⌫ | Never find this application or pane again |
 | ⌘C | Copy the answer |
 | ⌘, | Settings |
 | Escape or ⌥Space | Close |
@@ -74,6 +75,8 @@ Keys are never recorded: openthat remembers the last characters up to the length
 `left half`, `top right quarter`, `middle third`, `whole screen`, `next screen` and the like in the line put the window in front there. `back where it was` returns it to the place it had before the first of them. Settings, Windows has a shortcut for each, and `Use common ones` sets ⌃⌥ with an arrow and so on. This needs Accessibility, and macOS asks for it the first time. A window that fills its screen by itself stays there, and some programs do not take every size.
 
 ## Configuration
+
+Settings, Results has every application and pane with a switch, those of macOS such as Stocks too. What is off is never found. ⌘⌫ in the line switches one off.
 
 Type `openthat settings`, or press ⌘, in the line. There is another shortcut to choose, opening at login, the mark in the menu bar, and whether files and System Settings are searched. When another program or macOS has the shortcut, the settings say so.
 

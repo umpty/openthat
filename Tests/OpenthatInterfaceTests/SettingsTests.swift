@@ -55,6 +55,12 @@ struct SettingsTests {
     #expect(!settings.hasChoices && !settings.couldNotForget)
     settings.update { $0.isInMenuBar = false }
     #expect(!desk.store.current.isInMenuBar && !settings.preferences.isInMenuBar)
+    let ledger = made("Ledger")
+    #expect(!settings.isHidden(ledger))
+    settings.setHidden(true, ledger)
+    #expect(settings.isHidden(ledger) && desk.store.current.hidden == [ledger.id])
+    settings.setHidden(false, ledger)
+    #expect(desk.store.current.hidden.isEmpty)
     settings.keepClipboard(true)
     #expect(desk.store.current.keepsClipboard && desk.mac.asks == ["asked"])
     settings.leaveOut([URL(filePath: "/Applications/letterbox.app"), URL(filePath: "/b.app")])

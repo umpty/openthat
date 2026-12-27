@@ -65,6 +65,7 @@ package final class Application {
       AnyView(
         WindowSettings(
           windows: around.windows, shortcuts: WindowLayout.allCases.map { shortcut(.window($0)) }))
+    case .results: AnyView(ResultSettings(settings: settings, all: model.installed))
     }
   }
 

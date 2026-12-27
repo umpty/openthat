@@ -6,6 +6,7 @@ package enum SettingsPage: String, CaseIterable, Sendable {
   case clipboard = "Clipboard"
   case snippets = "Snippets"
   case windows = "Windows"
+  case results = "Results"
 
   var symbol: String {
     switch self {
@@ -13,6 +14,7 @@ package enum SettingsPage: String, CaseIterable, Sendable {
     case .clipboard: "doc.on.clipboard"
     case .snippets: "text.quote"
     case .windows: "macwindow"
+    case .results: "eye"
     }
   }
 }
