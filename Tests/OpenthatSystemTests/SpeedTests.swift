@@ -27,8 +27,11 @@ struct SpeedTests {
       now: { Date() }, locale: { Locale(identifier: "en_US") }, folder: folder,
       catalog: SystemCatalog(), files: SpotlightFinder(), opener: SystemOpener(),
       symbols: SystemSymbols(), rates: BankRates(),
-      clipboard: SystemClipboard(pasteboard: .withUniqueName()), login: SystemLoginItem(),
-      hotKeys: CarbonHotKeys(), character: { _ in nil })
+      clipboard: SystemClipboard(pasteboard: .withUniqueName()),
+      watch: PasteboardWatch(pasteboard: .withUniqueName()),
+      paster: SystemPaster(pasteboard: .withUniqueName()), login: SystemLoginItem(),
+      hotKeys: CarbonHotKeys(), character: { _ in nil }, programName: { _ in nil },
+      programIdentifier: { _ in nil })
     let store = PreferencesStore(storage: NoStorage())
     let model = LineModel(around: around, store: store, money: Money(around: around))
     let view = LineView(model: model, around: around)

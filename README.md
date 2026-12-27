@@ -47,13 +47,21 @@ A calculation has its answer in the line, and return copies it:
 | ⌘, | Settings |
 | Escape or ⌥Space | Close |
 
+### Clipboard history
+
+It is off until you switch it on in Settings, Clipboard. Then type `clipboard` in the line, or choose a shortcut for it. The list is on the left, the copied text, picture or files on the right, and typing searches. Return pastes into the program in front, and ⌘⌫ deletes.
+
+What a password manager marks as secret is never kept, and neither is anything copied while a known password manager or a program that you left out was in front. Copies are kept for 30 days unless you choose otherwise, at most 1,000 of them and 500 MB, in files that only your user can read and that Time Machine leaves out. A copy larger than 20 MB is not kept.
+
+macOS asks whether openthat may read copies of other programs. Without that there is no history. Pasting needs Accessibility, which macOS asks for when you click Allow pasting. Until then return copies.
+
 ## Configuration
 
 Type `openthat settings`, or press ⌘, in the line. There is another shortcut to choose, opening at login, the mark in the menu bar, and whether files and System Settings are searched. When another program or macOS has the shortcut, the settings say so.
 
 Files are found by the index of Spotlight, so not in places that Spotlight leaves out, and not in your Library folder.
 
-openthat asks for no permission. It opens one network connection, and only after you chose `Get exchange rates`: it reads the daily rates of the European Central Bank, from then on again when you calculate with money and they are older than half a day. The day of the rates stands next to the answer. Settings removes them again.
+Searching needs no permission. openthat opens one network connection, and only after you chose `Get exchange rates`: it reads the daily rates of the European Central Bank, from then on again when you calculate with money and they are older than half a day. The day of the rates stands next to the answer. Settings removes them again.
 
 What it learns stays in `~/Library/Application Support/openthat`, readable for your user only. Settings, Learned choices, Forget removes it.
 

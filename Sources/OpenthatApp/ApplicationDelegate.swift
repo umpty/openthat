@@ -11,8 +11,11 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate {
       folder: URL.applicationSupportDirectory.appending(path: "openthat"),
       catalog: SystemCatalog(), files: SpotlightFinder(), opener: SystemOpener(),
       symbols: SystemSymbols(), rates: BankRates(),
-      clipboard: SystemClipboard(pasteboard: .general), login: SystemLoginItem(),
-      hotKeys: CarbonHotKeys(), character: { KeyboardMap.current.character(for: $0) }))
+      clipboard: SystemClipboard(pasteboard: .general),
+      watch: PasteboardWatch(pasteboard: .general), paster: SystemPaster(pasteboard: .general),
+      login: SystemLoginItem(), hotKeys: CarbonHotKeys(),
+      character: { KeyboardMap.current.character(for: $0) }, programName: { Programs.name($0) },
+      programIdentifier: { Bundle(url: $0)?.bundleIdentifier }))
   private var statusItem: NSStatusItem?
 
   func applicationDidFinishLaunching(_ notification: Notification) {

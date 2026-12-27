@@ -1,16 +1,14 @@
 package import AppKit
 
-/// The window of the line. The program in front stays in front.
+/// The window of a line. The program in front stays in front.
 package final class LinePanel: NSPanel, NSWindowDelegate {
   /// How far down the screen the line stands.
   private static let drop: CGFloat = 0.24
 
-  private let model: LineModel
-  package let line: LineView
+  package let line: PanelView
   private var top: CGFloat = 0
 
-  package init(model: LineModel, line: LineView) {
-    self.model = model
+  package init(_ line: PanelView, title: String) {
     self.line = line
     super.init(
       contentRect: line.frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered,
@@ -25,7 +23,7 @@ package final class LinePanel: NSPanel, NSWindowDelegate {
     hidesOnDeactivate = false
     contentView = line
     delegate = self
-    title = "openthat"
+    self.title = title
     line.resized = { [weak self] in self?.fit($0) }
     line.cancelled = { [weak self] in self?.dismiss() }
   }
@@ -36,19 +34,19 @@ package final class LinePanel: NSPanel, NSWindowDelegate {
   package func toggle() { if isVisible, isKeyWindow { dismiss() } else { present() } }
 
   /// The place of the line on a screen with this room.
-  package static func place(in area: NSRect, height: CGFloat) -> NSRect {
-    let width = min(Theme.Size.line.width, area.width - 2 * Theme.Space.large)
+  package static func place(in area: NSRect, size: NSSize) -> NSRect {
+    let width = min(size.width, area.width - 2 * Theme.Space.large)
     let top = area.maxY - (area.height * drop).rounded()
     return NSRect(
-      x: (area.midX - width / 2).rounded(), y: top - height, width: width, height: height)
+      x: (area.midX - width / 2).rounded(), y: top - size.height, width: width, height: size.height)
   }
 
   package func present() {
-    model.clear()
-    model.refreshCatalog()
+    line.prepare()
     let pointer = NSEvent.mouseLocation
     let screen = NSScreen.screens.first { $0.frame.contains(pointer) } ?? NSScreen.main
-    let area = Self.place(in: screen?.visibleFrame ?? .zero, height: line.height)
+    let area = Self.place(
+      in: screen?.visibleFrame ?? .zero, size: NSSize(width: line.frame.width, height: line.height))
     top = area.maxY
     setFrame(area, display: true)
     makeKeyAndOrderFront(nil)
@@ -58,7 +56,7 @@ package final class LinePanel: NSPanel, NSWindowDelegate {
   package func dismiss() {
     guard isVisible else { return }
     orderOut(nil)
-    model.clear()
+    line.clear()
   }
 
   /// The list grows down, and the line stays where it is.

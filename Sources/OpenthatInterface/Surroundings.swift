@@ -87,16 +87,24 @@ package struct Surroundings {
   package let symbols: any SymbolSource
   package let rates: any RatesSource
   package let clipboard: any Clipboard
+  package let watch: any ClipboardWatch
+  package let paster: any Paster
   package let login: any LoginItem
   package let hotKeys: any HotKeys
   /// What a key types on the keyboard in use.
   package let character: (UInt16) -> String?
+  /// What a program with this identifier is called.
+  package let programName: (String) -> String?
+  /// The identifier of the program at this place.
+  package let programIdentifier: (URL) -> String?
 
   package init(
     now: @escaping () -> Date, locale: @escaping () -> Locale, folder: URL,
     catalog: any Catalog, files: any FileFinder, opener: any Opener, symbols: any SymbolSource,
-    rates: any RatesSource, clipboard: any Clipboard, login: any LoginItem, hotKeys: any HotKeys,
-    character: @escaping (UInt16) -> String?
+    rates: any RatesSource, clipboard: any Clipboard, watch: any ClipboardWatch, paster: any Paster,
+    login: any LoginItem, hotKeys: any HotKeys, character: @escaping (UInt16) -> String?,
+    programName: @escaping (String) -> String?,
+    programIdentifier: @escaping (URL) -> String?
   ) {
     self.now = now
     self.locale = locale
@@ -107,8 +115,12 @@ package struct Surroundings {
     self.symbols = symbols
     self.rates = rates
     self.clipboard = clipboard
+    self.watch = watch
+    self.paster = paster
     self.login = login
     self.hotKeys = hotKeys
     self.character = character
+    self.programName = programName
+    self.programIdentifier = programIdentifier
   }
 }

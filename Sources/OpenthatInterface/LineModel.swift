@@ -35,6 +35,7 @@ package enum Row: Equatable, Sendable {
 
 /// What the application itself can do from the line.
 package enum Command: String, CaseIterable, Sendable {
+  case clipboard
   case settings
   case quit
 
@@ -44,6 +45,7 @@ package enum Command: String, CaseIterable, Sendable {
     guard let url = URL(string: "\(Self.scheme):\(rawValue)") else { return nil }
     let (title, others) =
       switch self {
+      case .clipboard: ("Clipboard history", ["Paste"])
       case .settings: ("openthat settings", ["Preferences"])
       case .quit: ("Quit openthat", [])
       }

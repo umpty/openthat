@@ -2,18 +2,20 @@ package import Foundation
 
 /// One value in a file that only its user can read.
 package struct Document<Value: Codable & Sendable>: Sendable {
-  package static var mostBytes: Int { 5_000_000 }
+  package static var usualBytes: Int { 5_000_000 }
 
   package let file: URL
+  private let mostBytes: Int
 
-  package init(_ name: String, in folder: URL) {
+  package init(_ name: String, in folder: URL, mostBytes: Int = usualBytes) {
     file = folder.appending(path: name)
+    self.mostBytes = mostBytes
   }
 
   /// The value, or nothing when there is none or it cannot be read. What cannot be read is kept apart.
   package func read() -> Value? {
     guard let size = try? file.resourceValues(forKeys: [.fileSizeKey]).fileSize else { return nil }
-    if size <= Self.mostBytes, let data = try? Data(contentsOf: file),
+    if size <= mostBytes, let data = try? Data(contentsOf: file),
       let value = try? JSONDecoder().decode(Value.self, from: data)
     {
       return value
@@ -29,6 +31,10 @@ package struct Document<Value: Codable & Sendable>: Sendable {
     let folder = file.deletingLastPathComponent()
     try Folder.make(folder)
     let data = try JSONEncoder().encode(value)
+    // What would not be read again is an error now, and not at the next start.
+    guard data.count <= mostBytes else {
+      throw CocoaError(.fileWriteOutOfSpace, userInfo: [NSFilePathErrorKey: file.path])
+    }
     let new = folder.appending(path: ".\(file.lastPathComponent).\(UUID().uuidString)")
     do {
       try Folder.create(new, with: data)

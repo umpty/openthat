@@ -127,14 +127,15 @@ struct ShortcutTests {
     #expect(Shortcut(keyCode: 200, character: nil, modifiers: .shift).label == "⇧Key 200")
     #expect(!Shortcut(keyCode: 14, character: "e", modifiers: .shift).isUsable)
     #expect(ShortcutProblem.usedBySystem.label == "Used by macOS")
+    #expect(ShortcutProblem.usedHere.label == "Used by openthat")
     #expect(ShortcutProblem.refused.label == "Not possible")
   }
 
   @Test func gives_the_keys_back_while_one_is_typed() {
     let hotKeys = FakeHotKeys()
     let store = PreferencesStore(storage: MemoryStorage())
-    let key = GlobalKey(hotKeys: hotKeys, store: store)
-    #expect(key.set(commandE) == nil)
+    let key = GlobalKeys(hotKeys: hotKeys, store: store)
+    #expect(key.set(commandE, for: .line) == nil)
     key.pause()
     #expect(hotKeys.actions.isEmpty)
     hotKeys.changed()
@@ -144,5 +145,13 @@ struct ShortcutTests {
     listening.release()
     key.resume()
     #expect(hotKeys.actions.keys.contains(commandE))
+  }
+
+  @Test func two_actions_never_share_a_shortcut() {
+    let store = PreferencesStore(storage: MemoryStorage())
+    let keys = GlobalKeys(hotKeys: FakeHotKeys(), store: store)
+    #expect(keys.set(commandE, for: .clipboard) == nil)
+    #expect(keys.set(commandE, for: .line) == .usedHere)
+    #expect(store.current.shortcuts[.line]?.label == "⌥Space")
   }
 }

@@ -66,6 +66,8 @@ In this order, each a slice that works by itself:
 | A connection nobody asked for | `asks_for_rates_only_when_they_are_wanted`, and `live/main.swift` looks for one |
 | Rows that move while return is pressed | `programs_are_there_at_once_and_files_come_below` |
 | A name that lies about a file | `makes_one_honest_line` |
+| A password in the history | `never_keeps_what_is_marked_or_left_out`, `leaves_what_is_marked_or_from_a_program_that_is_left_out`, and `live/main.swift` looks for one on the disk |
+| A deleted copy that is still there | `what_is_deleted_is_gone_from_the_disk`, `says_when_a_copy_is_gone_or_cannot_be_deleted` |
 | A shortcut that silently does nothing | `the_shortcut_says_why_it_does_not_work`, `live/main.swift` with another program that holds it |
 | Work at rest | `live/main.swift` |
 

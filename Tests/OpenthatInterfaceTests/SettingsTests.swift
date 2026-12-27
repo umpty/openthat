@@ -7,8 +7,8 @@ struct SettingsTests {
   @Test func the_shortcut_says_why_it_does_not_work() {
     let mac = FakeMac()
     let store = PreferencesStore(storage: MemoryStorage())
-    let key = GlobalKey(hotKeys: mac.hotKeys, store: store)
-    let model = ShortcutModel(key: key, store: store, character: { _ in "k" })
+    let key = GlobalKeys(hotKeys: mac.hotKeys, store: store)
+    let model = ShortcutModel(.line, keys: key, store: store, character: { _ in "k" })
     key.register()
     #expect(mac.hotKeys.actions.count == 1 && model.problem == nil)
     let other = Shortcut(keyCode: 40, character: "k", modifiers: [.command, .shift])
@@ -46,12 +46,19 @@ struct SettingsTests {
     let desk = await Desk()
     await desk.type("ledger")
     await desk.model.open()
-    let settings = SettingsModel(store: desk.store, line: desk.model)
+    let settings = SettingsModel(
+      store: desk.store, line: desk.model,
+      history: History(around: desk.mac.surroundings, preferences: desk.store),
+      around: desk.mac.surroundings)
     #expect(settings.hasChoices)
     settings.forget()
     #expect(!settings.hasChoices && !settings.couldNotForget)
     settings.update { $0.isInMenuBar = false }
     #expect(!desk.store.current.isInMenuBar && !settings.preferences.isInMenuBar)
+    settings.keepClipboard(true)
+    #expect(desk.store.current.keepsClipboard && desk.mac.asks == ["asked"])
+    settings.leaveOut([URL(filePath: "/Applications/letterbox.app"), URL(filePath: "/b.app")])
+    #expect(settings.leftOut.map(\.name) == ["com.example.b", "Letterbox"])
   }
 
   @Test func the_menus_have_the_keys_of_the_mac() throws {

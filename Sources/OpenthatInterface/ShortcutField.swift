@@ -161,8 +161,8 @@ struct ShortcutField: NSViewRepresentable {
   func makeNSView(context: Context) -> ShortcutRecorder {
     let recorder = ShortcutRecorder()
     recorder.character = model.character
-    recorder.recording = { $0 ? model.key.pause() : model.key.resume() }
-    recorder.listen = { model.key.listen(with: $0, heard: $1) }
+    recorder.recording = { $0 ? model.keys.pause() : model.keys.resume() }
+    recorder.listen = { model.keys.listen(with: $0, heard: $1) }
     recorder.refused = { model.refuse($0, because: $1) }
     recorder.recorded = { model.set($0) }
     return recorder

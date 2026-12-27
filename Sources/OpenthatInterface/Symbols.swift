@@ -13,7 +13,7 @@ final class Symbols {
 
   init(source: any SymbolSource) { self.source = source }
 
-  private static func sign(_ name: String) -> NSImage? {
+  static func sign(_ name: String) -> NSImage? {
     NSImage(systemSymbolName: name, accessibilityDescription: nil)?
       .withSymbolConfiguration(.init(pointSize: Theme.Face.title.pointSize, weight: .regular))
   }
