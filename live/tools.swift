@@ -164,6 +164,8 @@ func type(_ text: String) {
     for isDown in [true, false] {
       let event = CGEvent(keyboardEventSource: nil, virtualKey: 0, keyDown: isDown)
       event?.keyboardSetUnicodeString(stringLength: 1, unicodeString: &unit)
+      // Otherwise it has those of the shortcut before it.
+      event?.flags = []
       event?.post(tap: .cghidEventTap)
       usleep(10_000)
     }

@@ -10,7 +10,7 @@ struct SnippetTests {
     let store = PreferencesStore(storage: MemoryStorage())
     let snippets: Snippets
     init(_ all: [Snippet] = []) {
-      snippets = Snippets(around: mac.surroundings, preferences: store)
+      snippets = Snippets(around: mac.surroundings, preferences: store, pause: .milliseconds(10))
       snippets.replace(all)
       store.update { $0.expandsSnippets = true }
       snippets.update()
@@ -52,6 +52,19 @@ struct SnippetTests {
     desk.store.update { $0.expandsSnippets = false }
     desk.snippets.update()
     #expect(desk.mac.keyboard.pressed == nil)
+  }
+
+  @Test func starts_by_itself_when_the_permission_is_given() async throws {
+    let desk = Desk([address])
+    desk.mac.keyboard.isAllowed = false
+    desk.snippets.update()
+    #expect(desk.mac.keyboard.pressed == nil)
+    desk.mac.keyboard.isAllowed = true
+    let end = Date(timeIntervalSinceNow: 60)
+    while desk.mac.keyboard.pressed == nil, Date.now < end {
+      try await Task.sleep(for: .milliseconds(5))
+    }
+    #expect(desk.mac.keyboard.pressed != nil)
   }
 
   @Test func another_key_in_between_ends_a_keyword() async {

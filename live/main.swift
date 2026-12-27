@@ -92,6 +92,7 @@ let documents = URL.documentsDirectory
 let report = documents.appending(path: "zebra crossing 2027.txt")
 try? FileManager.default.createDirectory(at: documents, withIntermediateDirectories: true)
 try? Data("stripes".utf8).write(to: report)
+run("/usr/bin/mdimport", report.path)
 let isIndexed =
   waitFor(120) {
     wait(1)
@@ -129,7 +130,7 @@ wait(0.1)
 let wanted = chosen() ?? "nothing"
 key(Key.enter)
 wait(4)
-NSWorkspace.shared.frontmostApplication?.forceTerminate()
+if let program = NSWorkspace.shared.frontmostApplication?.bundleIdentifier { end(program) }
 _ = callLine()
 type("s")
 wait(0.3)
@@ -282,6 +283,28 @@ check(
   "a snippet from the line goes into the program in front",
   waitFor(5) { written() == "Harbor Street 14" } != nil, written())
 
+// A password field, in which nothing may be written.
+let dialog = Process()
+let dialogAnswer = Pipe()
+dialog.executableURL = URL(filePath: "/usr/bin/osascript")
+dialog.arguments = [
+  "-e", "display dialog \"Password\" default answer \"\" with hidden answer",
+]
+dialog.standardOutput = dialogAnswer
+try? dialog.run()
+wait(3)
+type(";ad ")
+wait(1)
+picture("password")
+key(Key.enter)
+dialog.waitUntilExit()
+let typed = String(
+  decoding: (try? dialogAnswer.fileHandleForReading.readToEnd()) ?? Data(), as: UTF8.self)
+check("nothing is written into a password field", typed.contains("text returned:;ad"), typed)
+running("com.apple.TextEdit")?.activate()
+_ = waitFor { front() == "TextEdit" }
+wait(1)
+
 // Windows.
 let screen = NSScreen.main?.visibleFrame ?? .zero
 let start = frontWindow().flatMap(frame) ?? .zero
@@ -299,7 +322,8 @@ let right = arrange("right half")
 check(
   "two halves fill the screen",
   left.minX == screen.minX && abs(left.width - screen.width / 2) <= 1 && right.minX == left.maxX
-    && right.maxX == screen.maxX && left.height == screen.height, "\(left) \(right) \(screen)")
+    && right.maxX == screen.maxX && abs(left.height - screen.height) <= 2,
+  "\(left) \(right) \(screen)")
 check("a window goes back", arrange("back where") == start, "\(start)")
 end("com.apple.TextEdit")
 

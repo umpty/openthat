@@ -48,9 +48,14 @@ package final class Snippets: Extra {
   @ObservationIgnored private let around: Surroundings
   @ObservationIgnored private var typing = Typing()
   @ObservationIgnored private var isListening = false
+  @ObservationIgnored private var waiting: Task<Void, Never>?
+  @ObservationIgnored private let pause: Duration
 
-  package init(around: Surroundings, preferences: PreferencesStore) {
+  package init(
+    around: Surroundings, preferences: PreferencesStore, pause: Duration = .seconds(5)
+  ) {
     self.around = around
+    self.pause = pause
     self.preferences = preferences
     document = Document("snippets.json", in: around.folder)
     all = Array((document.read() ?? []).prefix(Snippet.most))
@@ -92,8 +97,16 @@ package final class Snippets: Extra {
   /// Follows the preferences and the permission.
   package func update() {
     isAllowed = around.keyboard.isAllowed
-    let isWanted =
-      preferences.current.expandsSnippets && isAllowed && all.contains { !$0.keyword.isEmpty }
+    let isUseful = preferences.current.expandsSnippets && all.contains { !$0.keyword.isEmpty }
+    let isWanted = isUseful && isAllowed
+    waiting?.cancel()
+    // macOS does not tell when the permission is given.
+    waiting =
+      isUseful && !isAllowed
+      ? Task { [weak self, pause] in
+        try? await Task.sleep(for: pause)
+        if !Task.isCancelled { self?.update() }
+      } : nil
     if isWanted, !isListening {
       around.keyboard.start { [weak self] in self?.press($0) }
     } else if !isWanted, isListening {

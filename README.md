@@ -54,7 +54,7 @@ It is off until you switch it on in Settings, Clipboard. Then type `clipboard` i
 
 What a password manager marks as secret is never kept, and neither is anything copied while a known password manager or a program that you left out was in front. Copies are kept for 30 days unless you choose otherwise, at most 1,000 of them and 500 MB, in files that only your user can read and that Time Machine leaves out. A copy larger than 20 MB is not kept.
 
-macOS asks whether openthat may read copies of other programs. Without that there is no history. Pasting needs Accessibility, which macOS asks for when you click Allow pasting. Until then return copies.
+macOS can keep a program from reading what others copied, in System Settings, Privacy & Security. Settings, Clipboard says so when that is the case, and then there is no history. Pasting needs Accessibility, which macOS asks for when you click Allow pasting. Until then return copies.
 
 ### Snippets
 
