@@ -10,7 +10,7 @@ Not released yet.
 
 Needs macOS 15 or newer. Open the disk image and drag openthat to Applications. To update, quit openthat first and do the same.
 
-The application is not signed with an Apple certificate. When the disk image was downloaded with a browser, macOS refuses the first start: open System Settings, Privacy & Security, and click Open Anyway.
+The application is not signed with an Apple certificate. When the disk image was downloaded with a browser, macOS refuses the first start: open System Settings, Privacy & Security, and click Open Anyway. For the same reason macOS takes an update for another program: when you gave openthat Accessibility, remove it from that list with the minus button after an update, and allow it again.
 
 ## Usage
 
