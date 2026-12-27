@@ -21,6 +21,7 @@ final class Symbols {
   func picture(for row: Row, scale: CGFloat) -> NSImage? {
     let entry: Entry
     switch row {
+    case .entry(let shown) where shown.kind == .snippet: return Self.sign("text.quote")
     case .entry(let shown): entry = shown
     case .getRates, .gettingRates: return Self.sign("arrow.down.circle")
     case .failure: return Self.sign("exclamationmark.triangle")

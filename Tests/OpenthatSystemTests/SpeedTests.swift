@@ -24,12 +24,14 @@ struct SpeedTests {
     }
     try Document("choices.json", in: folder).write(choices)
     let around = Surroundings(
-      now: { Date() }, locale: { Locale(identifier: "en_US") }, folder: folder,
+      now: { Date() }, locale: { Locale(identifier: "en_US") },
+      zone: { .gmt }, folder: folder,
       catalog: SystemCatalog(), files: SpotlightFinder(), opener: SystemOpener(),
       symbols: SystemSymbols(), rates: BankRates(),
       clipboard: SystemClipboard(pasteboard: .withUniqueName()),
       watch: PasteboardWatch(pasteboard: .withUniqueName()),
-      paster: SystemPaster(pasteboard: .withUniqueName()), login: SystemLoginItem(),
+      paster: SystemPaster(pasteboard: .withUniqueName()),
+      keyboard: SystemKeyboard(pasteboard: .withUniqueName()), login: SystemLoginItem(),
       hotKeys: CarbonHotKeys(), character: { _ in nil }, programName: { _ in nil },
       programIdentifier: { _ in nil })
     let store = PreferencesStore(storage: NoStorage())

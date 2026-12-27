@@ -24,6 +24,8 @@ package enum Theme {
     static let mostRows = 8
     static let border: CGFloat = 1
     static let settings: CGFloat = 520
+    static let wideSettings = CGSize(width: 640, height: 440)
+    static let snippetList: CGFloat = 208
     static let shortcut: CGFloat = 128
     static let menuBarMark: CGFloat = 16
   }

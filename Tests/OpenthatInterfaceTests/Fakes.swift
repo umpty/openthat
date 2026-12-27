@@ -56,6 +56,7 @@ final class FakeMac: Catalog, FileFinder, Opener, SymbolSource, RatesSource, Cli
   var written: Copied?
   var pastes = 0
   let hotKeys = FakeHotKeys()
+  let keyboard = FakeKeyboard()
   let folder = FileManager.default.temporaryDirectory.appending(
     path: "openthat-\(UUID().uuidString)")
 
@@ -124,8 +125,10 @@ final class FakeMac: Catalog, FileFinder, Opener, SymbolSource, RatesSource, Cli
 
   var surroundings: Surroundings {
     Surroundings(
-      now: { self.now }, locale: { self.locale }, folder: folder, catalog: self, files: self,
+      now: { self.now }, locale: { self.locale },
+      zone: { TimeZone(identifier: "UTC") ?? .gmt }, folder: folder, catalog: self, files: self,
       opener: self, symbols: self, rates: self, clipboard: self, watch: self, paster: self,
+      keyboard: keyboard,
       login: self, hotKeys: hotKeys, character: { _ in "t" },
       programName: { $0 == "com.example.letterbox" ? "Letterbox" : nil },
       programIdentifier: { "com.example.\($0.deletingPathExtension().lastPathComponent)" })
@@ -140,6 +143,19 @@ extension NSBitmapImageRep {
       samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB,
       bytesPerRow: 0, bitsPerPixel: 0)
   }
+}
+
+final class FakeKeyboard: Keyboard {
+  var isAllowed = true
+  var clipboard: String?
+  private(set) var pressed: (@MainActor (KeyPress) -> Void)?
+  private(set) var written: [Insertion] = []
+
+  func start(pressed: @escaping @MainActor (KeyPress) -> Void) { self.pressed = pressed }
+  func stop() { pressed = nil }
+  func insert(_ insertion: Insertion) async { written.append(insertion) }
+
+  func type(_ text: String) { for character in text { pressed?(.text(String(character))) } }
 }
 
 final class FakeHotKeys: HotKeys {

@@ -8,6 +8,7 @@ package final class Application {
   package let model: LineModel
   package let clips: ClipModel
   package let history: History
+  package let snippets: Snippets
   package let panel: LinePanel
   package let clipPanel: LinePanel
   package private(set) lazy var settings = SettingsWindow(
@@ -32,6 +33,8 @@ package final class Application {
     model = LineModel(around: around, store: store, money: money)
     history = History(around: around, preferences: store)
     clips = ClipModel(around: around, history: history)
+    snippets = Snippets(around: around, preferences: store)
+    model.extras = [snippets]
     panel = LinePanel(LineView(model: model, around: around), title: "openthat")
     clipPanel = LinePanel(ClipView(model: clips), title: "openthat clipboard")
     login = LoginModel(item: around.login)
@@ -54,6 +57,8 @@ package final class Application {
         GeneralView(settings: settings, login: login, shortcut: shortcut(.line), money: money))
     case .clipboard:
       AnyView(ClipboardSettings(settings: settings, shortcut: shortcut(.clipboard)))
+    case .snippets:
+      AnyView(SnippetSettings(settings: settings, snippets: snippets))
     }
   }
 
@@ -80,6 +85,7 @@ package final class Application {
   private func follow() {
     markChanged(store.current.isInMenuBar)
     history.update()
+    snippets.update()
   }
 
   /// The first time nobody knows the shortcut yet, so it starts with the settings.
