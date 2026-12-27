@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [ "${GITHUB_ACTIONS:-}" != true ]; then
+  echo "live tests take over the screen and the keyboard, so they only run on a worker" >&2
+  exit 2
+fi
+
+# usage: live/run.sh <image> <directory for the pictures> [minutes of a long test]
+image=$1
+out=$2
+mkdir -p "$out"
+sw_vers
+
+mount=$(mktemp -d)
+hdiutil attach -quiet -nobrowse -mountpoint "$mount" "$image"
+cp -R "$mount/openthat.app" /Applications/
+hdiutil detach -quiet "$mount"
+codesign --verify --strict /Applications/openthat.app
+lipo -archs /Applications/openthat.app/Contents/MacOS/openthat
+du -sh /Applications/openthat.app "$image"
+sudo mdutil -i on / > /dev/null || true
+swiftc -swift-version 5 -suppress-warnings live/*.swift -o "$RUNNER_TEMP/driver"
+
+# The first picture can make macOS ask for something, which would take the keyboard from the first test.
+screencapture -x "$out/first.png" || true
+sleep 3
+pkill -x UserNotificationCenter || true
+
+exec "$RUNNER_TEMP/driver" "$out" ${3:+"$3"}
