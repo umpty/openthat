@@ -110,6 +110,11 @@ struct CalculatorTests {
     #expect(answer("5 ft in cm", american, nil) == "152.4 cm")
   }
 
+  @Test func does_not_read_a_text_without_end() {
+    #expect(answer(String(repeating: "1", count: 30) + "+1") != nil)
+    #expect(answer(String(repeating: "1", count: Calculator.longest) + "+1") == nil)
+  }
+
   @Test func survives_anything_that_is_typed() {
     let pieces = [
       "1", "2.5", "1e99", "0x", "(", ")", "-", "^", "!", "%", "in", "km", "usd", "$", "sqrt", " ",

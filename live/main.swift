@@ -92,10 +92,11 @@ let documents = URL.documentsDirectory
 let report = documents.appending(path: "zebra crossing 2027.txt")
 try? FileManager.default.createDirectory(at: documents, withIntermediateDirectories: true)
 try? Data("stripes".utf8).write(to: report)
-run("/usr/bin/mdimport", report.path)
 let isIndexed =
   waitFor(120) {
-    wait(1)
+    // An index that has just been switched on forgets what it was given too early.
+    run("/usr/bin/mdimport", report.path)
+    wait(2)
     return run("/usr/bin/mdfind", "-name", "zebra crossing").contains(report.lastPathComponent)
   } != nil
 if isIndexed {
