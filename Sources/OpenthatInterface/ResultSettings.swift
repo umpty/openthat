@@ -4,13 +4,15 @@ package import SwiftUI
 /// Which applications and panes can be found.
 package struct ResultSettings: View {
   private let settings: SettingsModel
-  private let all: [Entry]
+  private let model: LineModel
+  @State private var all: [Entry]
   @State private var text = ""
   @State private var showsHidden = false
 
-  package init(settings: SettingsModel, all: [Entry]) {
+  package init(settings: SettingsModel, model: LineModel) {
     self.settings = settings
-    self.all = all
+    self.model = model
+    _all = State(initialValue: model.installed)
   }
 
   private var shown: [Entry] {
@@ -55,5 +57,10 @@ package struct ResultSettings: View {
     }
     .frame(width: Theme.Size.settings, height: Theme.Size.wideSettings.height)
     .onAppear(perform: settings.refresh)
+    .task {
+      model.refreshCatalog()
+      await model.catalogIsRead()
+      all = model.installed
+    }
   }
 }

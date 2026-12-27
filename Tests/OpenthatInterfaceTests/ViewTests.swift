@@ -141,6 +141,8 @@ struct ViewTests {
     let mac = FakeMac()
     defer { try? FileManager.default.removeItem(at: mac.folder) }
     let application = Application(storage: MemoryStorage(), around: mac.surroundings)
+    application.model.refreshCatalog()
+    await application.model.catalogIsRead()
     application.model.type("1 eur in usd")
     for state in ["standard", "refused"] {
       if state == "refused" {

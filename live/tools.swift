@@ -85,7 +85,9 @@ func written() -> String {
 }
 
 func settings() -> AXUIElement? {
-  windows().first { ["General", "Clipboard"].contains(text($0, kAXTitleAttribute)) }
+  windows().first {
+    ["General", "Clipboard", "Snippets", "Windows", "Results"].contains(text($0, kAXTitleAttribute))
+  }
 }
 
 /// What the rows say, and the one that is chosen.
@@ -94,11 +96,28 @@ func rows(_ window: AXUIElement? = line()) -> [String] {
     .map { text($0, kAXDescriptionAttribute) }
 }
 
+/// Ends a program and waits until the Finder has taken its place, which takes the keyboard from everything else.
+func end(_ identifier: String) {
+  running(identifier)?.forceTerminate()
+  _ = waitFor { running(identifier) == nil }
+  running("com.apple.finder")?.activate()
+  _ = waitFor { front() == "Finder" }
+  wait(1)
+}
+
 func chosen() -> String? {
   (line().map(all) ?? []).first {
     text($0, kAXRoleAttribute) == kAXButtonRole
       && attribute($0, kAXSelectedAttribute) as? Bool == true
   }.map { text($0, kAXDescriptionAttribute) }
+}
+
+/// The window that has the keyboard in the program in front.
+func frontWindow() -> AXUIElement? {
+  guard let process = NSWorkspace.shared.frontmostApplication?.processIdentifier,
+    let window = attribute(AXUIElementCreateApplication(process), kAXFocusedWindowAttribute)
+  else { return nil }
+  return unsafeDowncast(window, to: AXUIElement.self)
 }
 
 /// Whether the line is on the screen, asked of the window server because that is quicker.

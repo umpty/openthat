@@ -29,7 +29,13 @@ for service in kTCCServicePostEvent kTCCServiceAccessibility; do
 done
 sudo killall tccd || true
 
-sudo mdutil -i on / > /dev/null || true
+# The virtual Mac has Spotlight switched off.
+for service in mds mds.index mds.scan; do
+  sudo launchctl enable "system/com.apple.metadata.$service" || true
+  sudo launchctl bootstrap system "/System/Library/LaunchDaemons/com.apple.metadata.$service.plist" 2> /dev/null || true
+done
+sudo mdutil -i on / || true
+mdutil -s / || true
 swiftc -swift-version 5 -suppress-warnings live/*.swift -o "$RUNNER_TEMP/driver"
 
 # The first picture can make macOS ask for something, which would take the keyboard from the first test.
