@@ -190,6 +190,6 @@ package final class SystemPaster: Paster {
 package enum Programs {
   package static func name(_ identifier: String) -> String? {
     NSWorkspace.shared.urlForApplication(withBundleIdentifier: identifier)
-      .flatMap(SystemCatalog.application)?.title
+      .flatMap { SystemCatalog.application(at: $0) }?.title
   }
 }

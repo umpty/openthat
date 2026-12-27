@@ -75,6 +75,7 @@ struct CalculatorTests {
     "+31 6 12345678", "192.168.1.1", "1.2.3", "5 kg in m", "5 kg + 2 m", "5 km + 2", "1/0",
     "5 mod 0", "20 c + 3 c", "3 kg * 2 kg", "log(-1)", "sqrt(-1)", "tan(90°)", "(1+2))", "1+", "*3",
     "171!", "2.5!", "hello 5", "5 of 3", "report 2026.pdf", "3 days", "in 5", "0^-1", "10^400",
+    "10^150", "2^-600",
     "2.5 in hex", "7-zip", "mp3", "h264", "1 e", "a5 in b5",
   ])
   func leaves_other_text_alone(_ text: String) {

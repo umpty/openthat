@@ -32,6 +32,8 @@ struct SystemTests {
     defer { try? FileManager.default.removeItem(at: folder) }
     try make("Ledger", in: folder, ["CFBundleName": "Grootboek"])
     try make("Inner", in: folder.appending(path: "Tools/More"), [:])
+    try make("Twin", in: folder, [:])
+    try make("Twin", in: folder.appending(path: "Old"), [:])
     try make("Hidden", in: folder.appending(path: "Ledger.app/Contents/Helpers"), [:])
     try make("Too deep", in: folder.appending(path: "a/b/c/d"), [:])
     try FileManager.default.createSymbolicLink(
@@ -45,7 +47,9 @@ struct SystemTests {
     try Data().write(to: file)
     let entries = await catalog.entries(remembered: [file.path, "/gone"])
     let titles = Set(entries.map(\.title))
-    #expect(titles.isSuperset(of: ["Ledger", "note .txt"]) && titles.count == 4)
+    let twins = entries.filter { $0.title == "Twin" }.map(\.detail)
+    #expect(Set(twins).count == 2 && !twins.contains { !$0.hasSuffix("/Twin.app") }, "\(twins)")
+    #expect(titles.isSuperset(of: ["Ledger", "note .txt"]) && titles.count == 5)
     #expect(titles.isDisjoint(with: ["Hidden", "Too deep", "gone"]))
     let ledger = try #require(entries.first { $0.title == "Ledger" })
     #expect(Query("groot").score(ledger.names[1]) != nil)
