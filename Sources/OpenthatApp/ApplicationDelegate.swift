@@ -8,12 +8,14 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate {
     storage: UserDefaults.standard,
     around: Surroundings(
       now: { Date() }, locale: { .autoupdatingCurrent },
+      zone: { .autoupdatingCurrent },
       folder: URL.applicationSupportDirectory.appending(path: "openthat"),
       catalog: SystemCatalog(), files: SpotlightFinder(), opener: SystemOpener(),
       symbols: SystemSymbols(), rates: BankRates(),
       clipboard: SystemClipboard(pasteboard: .general),
       watch: PasteboardWatch(pasteboard: .general), paster: SystemPaster(pasteboard: .general),
-      login: SystemLoginItem(), hotKeys: CarbonHotKeys(),
+      keyboard: SystemKeyboard(pasteboard: .general), login: SystemLoginItem(),
+      hotKeys: CarbonHotKeys(),
       character: { KeyboardMap.current.character(for: $0) }, programName: { Programs.name($0) },
       programIdentifier: { Bundle(url: $0)?.bundleIdentifier }))
   private var statusItem: NSStatusItem?

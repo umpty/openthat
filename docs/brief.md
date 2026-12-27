@@ -68,6 +68,8 @@ In this order, each a slice that works by itself:
 | A name that lies about a file | `makes_one_honest_line` |
 | A password in the history | `never_keeps_what_is_marked_or_left_out`, `leaves_what_is_marked_or_from_a_program_that_is_left_out`, and `live/main.swift` looks for one on the disk |
 | A deleted copy that is still there | `what_is_deleted_is_gone_from_the_disk`, `says_when_a_copy_is_gone_or_cannot_be_deleted` |
+| A snippet inside another word | `a_sign_works_at_once_and_a_word_when_it_is_whole` |
+| Keys that are remembered | `remembers_only_as_much_as_a_keyword_is_long` |
 | A shortcut that silently does nothing | `the_shortcut_says_why_it_does_not_work`, `live/main.swift` with another program that holds it |
 | Work at rest | `live/main.swift` |
 

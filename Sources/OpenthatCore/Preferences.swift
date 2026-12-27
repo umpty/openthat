@@ -25,6 +25,8 @@ package struct Preferences: Sendable, Equatable {
   package var clipboardDays = 30
   /// The programs whose copies are not kept, by their identifiers.
   package var leftOut: Set<String> = []
+  /// Whether a keyword becomes its snippet in every program.
+  package var expandsSnippets = false
 
   package static let daysToChoose = [1, 7, 30, 90, 365]
 
@@ -49,6 +51,7 @@ package final class PreferencesStore {
     static let keepsClipboard = "keepsClipboard"
     static let clipboardDays = "clipboardDays"
     static let leftOut = "leftOut"
+    static let expandsSnippets = "expandsSnippets"
     static let hasStarted = "hasStarted"
   }
 
@@ -76,6 +79,7 @@ package final class PreferencesStore {
       result.clipboardDays = days
     }
     result.leftOut = Set(storage.object(forKey: Key.leftOut) as? [String] ?? [])
+    result.expandsSnippets = flag(Key.expandsSnippets, result.expandsSnippets)
     // Empty data means that none was wished, and data that cannot be read leaves the standard one.
     for action in Action.allCases {
       guard let data = storage.object(forKey: action.key) as? Data else { continue }
@@ -105,6 +109,7 @@ package final class PreferencesStore {
     storage.set(next.keepsClipboard, forKey: Key.keepsClipboard)
     storage.set(next.clipboardDays, forKey: Key.clipboardDays)
     storage.set(next.leftOut.sorted(), forKey: Key.leftOut)
+    storage.set(next.expandsSnippets, forKey: Key.expandsSnippets)
     current = next
     changed()
   }

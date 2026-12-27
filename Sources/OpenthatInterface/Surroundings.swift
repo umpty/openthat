@@ -79,6 +79,7 @@ package final class HotKeyRegistration {
 package struct Surroundings {
   package var now: () -> Date
   package var locale: () -> Locale
+  package var zone: () -> TimeZone
   /// Where the application keeps what it learned.
   package let folder: URL
   package let catalog: any Catalog
@@ -89,6 +90,7 @@ package struct Surroundings {
   package let clipboard: any Clipboard
   package let watch: any ClipboardWatch
   package let paster: any Paster
+  package let keyboard: any Keyboard
   package let login: any LoginItem
   package let hotKeys: any HotKeys
   /// What a key types on the keyboard in use.
@@ -99,15 +101,18 @@ package struct Surroundings {
   package let programIdentifier: (URL) -> String?
 
   package init(
-    now: @escaping () -> Date, locale: @escaping () -> Locale, folder: URL,
+    now: @escaping () -> Date, locale: @escaping () -> Locale, zone: @escaping () -> TimeZone,
+    folder: URL,
     catalog: any Catalog, files: any FileFinder, opener: any Opener, symbols: any SymbolSource,
     rates: any RatesSource, clipboard: any Clipboard, watch: any ClipboardWatch, paster: any Paster,
-    login: any LoginItem, hotKeys: any HotKeys, character: @escaping (UInt16) -> String?,
+    keyboard: any Keyboard, login: any LoginItem, hotKeys: any HotKeys,
+    character: @escaping (UInt16) -> String?,
     programName: @escaping (String) -> String?,
     programIdentifier: @escaping (URL) -> String?
   ) {
     self.now = now
     self.locale = locale
+    self.zone = zone
     self.folder = folder
     self.catalog = catalog
     self.files = files
@@ -117,6 +122,7 @@ package struct Surroundings {
     self.clipboard = clipboard
     self.watch = watch
     self.paster = paster
+    self.keyboard = keyboard
     self.login = login
     self.hotKeys = hotKeys
     self.character = character

@@ -55,6 +55,20 @@ What a password manager marks as secret is never kept, and neither is anything c
 
 macOS asks whether openthat may read copies of other programs. Without that there is no history. Pasting needs Accessibility, which macOS asks for when you click Allow pasting. Until then return copies.
 
+### Snippets
+
+Settings, Snippets keeps texts with a keyword. Typed in the line, a snippet goes into the program in front. With Expand while typing, its keyword becomes the text in every program. One that starts with a sign, such as `;ad`, does so at once. One that starts with a letter waits for the space or the sign behind it, so that it never cuts a longer word.
+
+| In a text | Becomes |
+|---|---|
+| `{date}`, `{time}`, `{datetime}`, `{day}` | Now, as your Mac writes it |
+| `{date format="yyyy-MM-dd" offset="+3d"}` | In three days, as 2026-12-31. `m` `h` `d` `w` `M` `y` |
+| `{clipboard}` | The text on the clipboard, when macOS lets it through |
+| `{cursor}` | Where the cursor ends |
+| `{uuid}` | A new identifier |
+
+Keys are never recorded: openthat remembers the last characters up to the length of your longest keyword, in memory, and forgets them at a click, an arrow, return or another program. It hears nothing in password fields. It needs Accessibility.
+
 ## Configuration
 
 Type `openthat settings`, or press ⌘, in the line. There is another shortcut to choose, opening at login, the mark in the menu bar, and whether files and System Settings are searched. When another program or macOS has the shortcut, the settings say so.

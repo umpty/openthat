@@ -154,6 +154,10 @@ struct ViewTests {
           $0.leftOut = ["com.example.letterbox", "com.example.unknown"]
         }
         application.history.refreshAccess()
+        application.snippets.replace([
+          Snippet(name: "Address", keyword: ";ad", text: "Harbor Street 14\n2nd floor"),
+          Snippet(name: "Regards", keyword: "rgds", text: "Kind regards,\n{cursor}"),
+        ])
         await application.model.open()
       }
       for isDark in [false, true] {

@@ -4,6 +4,7 @@ package enum Kind: String, Sendable, Codable, CaseIterable {
   case application
   case setting
   case command
+  case snippet
   case file
 }
 
@@ -85,7 +86,7 @@ package enum Search {
   private static func place(_ kind: Kind) -> Int {
     switch kind {
     case .application: 30
-    case .command: 20
+    case .command, .snippet: 20
     case .setting: 0
     case .file: -150
     }

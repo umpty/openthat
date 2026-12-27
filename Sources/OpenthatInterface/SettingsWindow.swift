@@ -4,11 +4,13 @@ package import SwiftUI
 package enum SettingsPage: String, CaseIterable, Sendable {
   case general = "General"
   case clipboard = "Clipboard"
+  case snippets = "Snippets"
 
   var symbol: String {
     switch self {
     case .general: "gearshape"
     case .clipboard: "doc.on.clipboard"
+    case .snippets: "text.quote"
     }
   }
 }

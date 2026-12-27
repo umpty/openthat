@@ -32,6 +32,7 @@ Everything is in `~/Library/Application Support/openthat`, a folder that only it
 | Preferences | The defaults of `io.github.umpty.openthat` | One key for each preference. One that cannot be read falls back alone |
 | What was chosen after which text | `choices.json` | At most 500 texts and 500 things, each with a weight that halves in 30 days |
 | Copies | `clipboard/`, one file for each and `index.json` | Every form that is kept, at most 20 MB. The index has the first 4,000 characters, which is what is searched |
+| Snippets | `snippets.json` | At most 2,000, each up to 100 KB |
 | Exchange rates | `rates.json` | The rates of one day, and when they were fetched |
 
 A file is replaced in one step. One that cannot be read is kept as `<name>.unreadable`.
@@ -48,6 +49,8 @@ A file is replaced in one step. One that cannot be read is kept as `<name>.unrea
 
 **A deletion.** The index is written without the copy, then its file is removed. A file that cannot be removed is an error on the screen, and it is tried again at the next change. Files that no index knows are removed at every start and every hour.
 
+**A keyword.** A listener beside other programs gets each key, never before them, so it cannot hold one up. After a match the keyword is erased with as many deletions, and the text is typed, or pasted when it has more than one line, because return would send it in many programs. The clipboard gets its contents back when macOS lets them be read.
+
 **The shortcut.** It is registered with Carbon, the only public way that needs no permission. macOS refuses one that another program holds, and the settings open and say so.
 
 ## Threats
@@ -59,6 +62,7 @@ A file is replaced in one step. One that cannot be read is kept as `<name>.unrea
 | The application | The typed text | What is pasted into it | A calculation without end | Limits on length, parts, depth, powers and factorials |
 | The trust in an answer | The answer of the bank | The network | Wrong or endless rates | TLS, one host, 200 KB, and anything unexpected in the file means no rates |
 | Passwords | The clipboard | Every program | Keeping one | The marks of nspasteboard.org, a list of password managers, programs that the user leaves out. A password copied from a program that is not on the list and does not mark it is kept |
+| Passwords | Keys in other programs | Every program | Hearing one | Nothing is heard while macOS protects the keyboard, nothing is written into a password field, and only the last characters are in memory |
 | Copies | `clipboard/` | Other users, backups | Reading them | A folder and files for one user, out of Time Machine and Spotlight. They are not encrypted beyond FileVault |
 | What the user looks for | `choices.json` | Other users of the Mac | Reading it | A folder and files for one user |
 

@@ -60,6 +60,15 @@ package enum Command: String, CaseIterable, Sendable {
   }
 }
 
+/// More that can be found in the line, and that opens in a way of its own.
+package protocol Extra: AnyObject {
+  /// The scheme of the addresses of its entries.
+  var scheme: String { get }
+  var entries: [Entry] { get }
+  /// Called when the line is gone and the program in front has the keyboard again.
+  func open(_ entry: Entry) async
+}
+
 /// Knows what is typed, what that finds and what is chosen.
 package final class LineModel {
   private static let shortestForFiles = 2
@@ -77,6 +86,7 @@ package final class LineModel {
   package var commanded: (Command) -> Void = { _ in }
 
   package let money: Money
+  package var extras: [any Extra] = []
   private let around: Surroundings
   private let store: PreferencesStore
   private let choiceDocument: Document<Choices>
@@ -146,9 +156,9 @@ package final class LineModel {
       switch $0.kind {
       case .file: preferences.findsFiles
       case .setting: preferences.findsSettings
-      case .application, .command: true
+      case .application, .command, .snippet: true
       }
-    } + Command.allCases.compactMap(\.entry)
+    } + Command.allCases.compactMap(\.entry) + extras.flatMap(\.entries)
   }
 
   private func find(keepingFiles: Bool) {
@@ -236,6 +246,11 @@ package final class LineModel {
         learn(entry)
         finished()
         return commanded(command)
+      }
+      if let extra = extras.first(where: { $0.scheme == entry.url.scheme }) {
+        learn(entry)
+        finished()
+        return await extra.open(entry)
       }
       let typed = text
       if await around.opener.open(entry.url) {
