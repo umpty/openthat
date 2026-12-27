@@ -9,7 +9,6 @@ package final class SystemKeyboard: Keyboard {
   static let mark: Int64 = 0x6F70_656E
   private static let mostTyped = 200
   private static let mostInEvent = 16
-  private static let pause = Duration.milliseconds(60)
   private static let beforeRestoring = Duration.milliseconds(400)
 
   private let pasteboard: NSPasteboard
@@ -111,14 +110,13 @@ package final class SystemKeyboard: Keyboard {
     }
   }
 
-  package func insert(_ insertion: Insertion) async {
-    try? await Task.sleep(for: Self.pause)
+  package func insert(_ insertion: Insertion) {
     guard !isInPasswordField else { return }
     for _ in 0..<insertion.erasing { post(kVK_Delete) }
     if insertion.text.count <= Self.mostTyped, !insertion.text.contains(where: \.isNewline) {
       for part in Self.parts(insertion.text) { post(0, text: part) }
     } else {
-      await paste(insertion.text)
+      paste(insertion.text)
     }
     for _ in 0..<insertion.back { post(kVK_LeftArrow) }
   }
@@ -137,7 +135,7 @@ package final class SystemKeyboard: Keyboard {
   }
 
   /// Return would send the text in many programs, so a longer text goes over the clipboard, which gets its own back.
-  private func paste(_ text: String) async {
+  private func paste(_ text: String) {
     let before = canRead ? Self.copy(of: pasteboard) : nil
     pasteboard.clearContents()
     let item = NSPasteboardItem()
@@ -146,10 +144,13 @@ package final class SystemKeyboard: Keyboard {
     pasteboard.writeObjects([item])
     let count = pasteboard.changeCount
     post(Int(KeyboardMap.current.keyCode(for: "v") ?? UInt16(kVK_ANSI_V)), .maskCommand)
-    try? await Task.sleep(for: Self.beforeRestoring)
-    guard let before, pasteboard.changeCount == count else { return }
-    pasteboard.clearContents()
-    pasteboard.writeObjects(before)
+    guard let before else { return }
+    Task {
+      try? await Task.sleep(for: Self.beforeRestoring)
+      guard pasteboard.changeCount == count else { return }
+      pasteboard.clearContents()
+      pasteboard.writeObjects(before)
+    }
   }
 
   package static func copy(of pasteboard: NSPasteboard) -> [NSPasteboardItem] {

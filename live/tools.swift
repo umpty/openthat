@@ -158,7 +158,7 @@ enum Key {
   static let up = 126
 }
 
-func type(_ text: String) {
+func type(_ text: String, pause: useconds_t = 10_000) {
   for character in text.utf16 {
     var unit = character
     for isDown in [true, false] {
@@ -167,7 +167,7 @@ func type(_ text: String) {
       // Otherwise it has those of the shortcut before it.
       event?.flags = []
       event?.post(tap: .cghidEventTap)
-      usleep(10_000)
+      usleep(pause)
     }
   }
 }

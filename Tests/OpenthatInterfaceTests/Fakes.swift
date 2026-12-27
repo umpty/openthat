@@ -178,7 +178,7 @@ final class FakeKeyboard: Keyboard {
 
   func start(pressed: @escaping @MainActor (KeyPress) -> Void) { self.pressed = pressed }
   func stop() { pressed = nil }
-  func insert(_ insertion: Insertion) async { written.append(insertion) }
+  func insert(_ insertion: Insertion) { written.append(insertion) }
 
   func type(_ text: String) { for character in text { pressed?(.text(String(character))) } }
 }

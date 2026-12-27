@@ -249,6 +249,13 @@ let snippets = """
 let folder = URL.applicationSupportDirectory.appending(path: "openthat")
 try? Data(snippets.utf8).write(to: folder.appending(path: "snippets.json"))
 run("/usr/bin/defaults", "write", identifier, "expandsSnippets", "-bool", "true")
+// TextEdit would change what is typed by itself.
+for name in ["Capitalization", "SpellingCorrection", "TextReplacement", "TextCompletion"] {
+  run("/usr/bin/defaults", "write", "-g", "NSAutomatic\(name)Enabled", "-bool", "false")
+}
+run(
+  "/usr/bin/defaults", "write", "com.apple.TextEdit", "CorrectSpellingAutomatically", "-bool",
+  "false")
 open()
 _ = waitFor(20) { running() != nil }
 wait(3)
@@ -259,11 +266,12 @@ key(45, .maskCommand)
 wait(2)
 NSPasteboard.general.clearContents()
 NSPasteboard.general.setString("what was there", forType: .string)
-type("to ;ad and ")
+// Faster than anybody types: 30 keys in a second.
+type("to ;ad and ", pause: 16_000)
 check(
   "a keyword becomes its text",
   waitFor(5) { written() == "to Harbor Street 14 and " } != nil, written())
-type("altr ltr ")
+type("altr ltr ", pause: 16_000)
 wait(2)
 type("Sam")
 check(

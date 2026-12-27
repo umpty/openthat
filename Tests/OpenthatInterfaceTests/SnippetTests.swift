@@ -16,21 +16,17 @@ struct SnippetTests {
       snippets.update()
     }
     isolated deinit { try? FileManager.default.removeItem(at: mac.folder) }
-
-    func written(_ count: Int) async -> [Insertion] {
-      for _ in 0..<1000 where mac.keyboard.written.count < count { await Task.yield() }
-      return mac.keyboard.written
-    }
   }
 
   private let address = Snippet(name: "Address", keyword: ";ad", text: "Harbor Street 14")
   private let letter = Snippet(name: "Letter", keyword: "ltr", text: "Dear {cursor},\nbye")
 
-  @Test func a_keyword_becomes_its_text() async {
+  /// The next key can come at once, so the text has to be written in the turn of the last one.
+  @Test func a_keyword_becomes_its_text() {
     let desk = Desk([address, letter])
     desk.mac.keyboard.type("to ;ad and ltr ")
     #expect(
-      await desk.written(2) == [
+      desk.mac.keyboard.written == [
         Insertion(text: "Harbor Street 14", erasing: 3, back: 0),
         Insertion(text: "Dear ,\nbye ", erasing: 4, back: 6),
       ])
@@ -67,14 +63,14 @@ struct SnippetTests {
     #expect(desk.mac.keyboard.pressed != nil)
   }
 
-  @Test func another_key_in_between_ends_a_keyword() async {
+  @Test func another_key_in_between_ends_a_keyword() {
     let desk = Desk([address])
     desk.mac.keyboard.type(";a")
     desk.mac.keyboard.pressed?(.other)
     desk.mac.keyboard.type("d;x")
     desk.mac.keyboard.pressed?(.erase)
     desk.mac.keyboard.type("ad")
-    #expect(await desk.written(1).count == 1)
+    #expect(desk.mac.keyboard.written.count == 1)
   }
 
   @Test func is_found_in_the_line_and_written_into_the_program_in_front() async throws {
