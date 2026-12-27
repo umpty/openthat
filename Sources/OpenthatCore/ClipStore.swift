@@ -5,6 +5,9 @@ package actor ClipStore {
   package static let mostClips = 1000
   package static let mostBytes = 500_000_000
 
+  /// Four bytes for each character, and as much again for signs that JSON writes in a longer way.
+  private static let mostInIndex = mostClips * Copied.mostText * 8
+
   private let folder: URL
   private let mostClips: Int
   private let index: Document<[Clip]>
@@ -13,7 +16,7 @@ package actor ClipStore {
   package init(folder: URL, mostClips: Int = ClipStore.mostClips) {
     self.folder = folder
     self.mostClips = mostClips
-    index = Document("index.json", in: folder)
+    index = Document("index.json", in: folder, mostBytes: Self.mostInIndex)
     clips = index.read() ?? []
   }
 

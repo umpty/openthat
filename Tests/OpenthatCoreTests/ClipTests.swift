@@ -113,6 +113,18 @@ struct ClipTests {
     #expect(await store.clips.first?.title == "\(most + 4)")
   }
 
+  @Test func a_full_history_of_the_worst_text_can_be_read_again() async throws {
+    let scratch = try Scratch()
+    let store = ClipStore(folder: scratch.folder)
+    // A control character takes six bytes in JSON.
+    let text = String(repeating: "\u{1}", count: Copied.mostText)
+    for number in 0..<30 { try await store.add(copied("\(number)" + text), at: now) }
+    let index = try Data(contentsOf: scratch.folder.appending(path: "index.json"))
+    let whole = index.count / 30 * ClipStore.mostClips
+    #expect(whole < ClipStore.mostClips * Copied.mostText * 8)
+    #expect(await ClipStore(folder: scratch.folder).clips.count == 30)
+  }
+
   @Test func never_keeps_what_is_marked_or_left_out() {
     func allows(_ types: [String], _ sources: Set<String>, _ leftOut: Set<String> = []) -> Bool {
       ClipRules.allows(types: types, sources: sources, leftOut: leftOut)

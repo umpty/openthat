@@ -170,6 +170,73 @@ let permissions = run(
 check("only its user can read what it learned", permissions == "700\n600\n", permissions)
 quit()
 
+// The clipboard, with option and V.
+let optionV = Data(#"{"keyCode":9,"character":"v","modifiers":2}"#.utf8)
+run(
+  "/usr/bin/defaults", "write", identifier, "shortcut.clipboard", "-data",
+  optionV.map { String(format: "%02x", $0) }.joined())
+run("/usr/bin/defaults", "write", identifier, "keepsClipboard", "-bool", "true")
+open()
+_ = waitFor(20) { running() != nil }
+wait(3)
+func put(_ text: String, _ mark: String? = nil) {
+  let pasteboard = NSPasteboard.general
+  pasteboard.clearContents()
+  pasteboard.setString(text, forType: .string)
+  if let mark { pasteboard.setData(Data(), forType: .init(mark)) }
+  wait(2)
+}
+let clipboard = URL.applicationSupportDirectory.appending(path: "openthat/clipboard")
+func isOnDisk(_ text: String) -> Bool {
+  run("/usr/bin/grep", "-r", "-a", "-l", text, clipboard.path).isEmpty == false
+}
+put("first copy of the day")
+picture("after-a-copy")
+let asker = run(
+  "/usr/bin/pgrep", "-lf", "UserNotificationCenter|CoreServicesUIAgent|universalAccessAuthWarn")
+print("     macOS asks: \(asker.isEmpty ? "nothing" : asker)")
+put("a password", "org.nspasteboard.ConcealedType")
+put("second copy of the day")
+run("/usr/bin/open", "-a", "TextEdit")
+_ = waitFor(30) { front() == "TextEdit" }
+wait(1)
+key(45, .maskCommand)
+wait(2)
+key(9, .maskAlternate)
+let opened = waitFor(5) { history() != nil }
+wait(0.5)
+picture("clipboard")
+check("the history opens", opened != nil)
+check(
+  "copies are kept, and nothing that is marked",
+  rows(history()) == ["second copy of the day", "first copy of the day"]
+    && !isOnDisk("a password"), "\(rows(history()))")
+type("first")
+wait(0.3)
+key(Key.enter)
+check(
+  "a copy is pasted into the program in front",
+  waitFor(5) { written() == "first copy of the day" } != nil, "\(front()): \(written())")
+picture("pasted")
+wait(2)
+key(9, .maskAlternate)
+_ = waitFor(5) { history() != nil }
+wait(0.5)
+key(51, .maskCommand)
+check(
+  "what is deleted is gone from the disk",
+  waitFor(5) { !isOnDisk("first copy of the day") } != nil && isOnDisk("second copy of the day"))
+key(Key.escape)
+running("com.apple.TextEdit")?.forceTerminate()
+wait(25)
+if let process = running()?.processIdentifier, let rest = measure(process, for: 60) {
+  check(
+    "it watches without work", rest.seconds < 0.1,
+    "\(rest.seconds) s of processor time and \(rest.wakes) wakes in 60 s, \(rest.megabytes) MB")
+}
+run("/usr/bin/defaults", "write", identifier, "keepsClipboard", "-bool", "false")
+quit()
+
 // Another program has the shortcut.
 var holder: EventHotKeyRef?
 let status = RegisterEventHotKey(

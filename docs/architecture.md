@@ -31,6 +31,7 @@ Everything is in `~/Library/Application Support/openthat`, a folder that only it
 |---|---|---|
 | Preferences | The defaults of `io.github.umpty.openthat` | One key for each preference. One that cannot be read falls back alone |
 | What was chosen after which text | `choices.json` | At most 500 texts and 500 things, each with a weight that halves in 30 days |
+| Copies | `clipboard/`, one file for each and `index.json` | Every form that is kept, at most 20 MB. The index has the first 4,000 characters, which is what is searched |
 | Exchange rates | `rates.json` | The rates of one day, and when they were fetched |
 
 A file is replaced in one step. One that cannot be read is kept as `<name>.unreadable`.
@@ -43,6 +44,10 @@ A file is replaced in one step. One that cannot be read is kept as `<name>.unrea
 
 **Exchange rates.** Without rates a calculation with money offers to get them. That is the consent for one address. Later ones are fetched when money is calculated with and they are older than 12 hours, at most every ten minutes. When that fails the old ones stay, with their day next to the answer.
 
+**A copy.** macOS only has a number that goes up. It is looked at every 400 ms, and every second when nobody touched the Mac for 20 seconds. The marks of the copy are read first. When one says secret, or a program that is left out was in front at any moment since the last look, nothing else is read. When the number changed again while reading, what was read is thrown away.
+
+**A deletion.** The index is written without the copy, then its file is removed. A file that cannot be removed is an error on the screen, and it is tried again at the next change. Files that no index knows are removed at every start and every hour.
+
 **The shortcut.** It is registered with Carbon, the only public way that needs no permission. macOS refuses one that another program holds, and the settings open and say so.
 
 ## Threats
@@ -53,6 +58,8 @@ A file is replaced in one step. One that cannot be read is kept as `<name>.unrea
 | Files | The typed text | What is pasted into it | A text that changes the question to Spotlight | Signs with a meaning there are escaped. The first 200 characters count |
 | The application | The typed text | What is pasted into it | A calculation without end | Limits on length, parts, depth, powers and factorials |
 | The trust in an answer | The answer of the bank | The network | Wrong or endless rates | TLS, one host, 200 KB, and anything unexpected in the file means no rates |
+| Passwords | The clipboard | Every program | Keeping one | The marks of nspasteboard.org, a list of password managers, programs that the user leaves out. A password copied from a program that is not on the list and does not mark it is kept |
+| Copies | `clipboard/` | Other users, backups | Reading them | A folder and files for one user, out of Time Machine and Spotlight. They are not encrypted beyond FileVault |
 | What the user looks for | `choices.json` | Other users of the Mac | Reading it | A folder and files for one user |
 
 Out of scope: a program that already runs as the same user.

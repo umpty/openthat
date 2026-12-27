@@ -50,8 +50,18 @@ struct DocumentTests {
   @Test func does_not_read_a_file_without_end() throws {
     let scratch = try Scratch()
     let document = Document<[String]>("list.json", in: scratch.folder)
-    try Data(repeating: 32, count: Document<[String]>.mostBytes + 1).write(to: document.file)
+    try Data(repeating: 32, count: Document<[String]>.usualBytes + 1).write(to: document.file)
     #expect(document.read() == nil)
+  }
+
+  @Test func never_writes_what_it_would_not_read() throws {
+    let scratch = try Scratch()
+    let document = Document<[String]>("list.json", in: scratch.folder, mostBytes: 100)
+    try document.write(["small"])
+    #expect(throws: (any Error).self) {
+      try document.write([String(repeating: "a", count: 100)])
+    }
+    #expect(document.read() == ["small"])
   }
 
   @Test func says_when_it_could_not_write() throws {

@@ -72,13 +72,25 @@ func line() -> AXUIElement? {
   windows().first { text($0, kAXTitleAttribute) == "openthat" }
 }
 
+func history() -> AXUIElement? {
+  windows().first { text($0, kAXTitleAttribute) == "openthat clipboard" }
+}
+
+/// What the program in front has in its text.
+func written() -> String {
+  guard let process = NSWorkspace.shared.frontmostApplication?.processIdentifier,
+    let focus = attribute(AXUIElementCreateApplication(process), kAXFocusedUIElementAttribute)
+  else { return "" }
+  return text(unsafeDowncast(focus, to: AXUIElement.self), kAXValueAttribute)
+}
+
 func settings() -> AXUIElement? {
-  windows().first { text($0, kAXTitleAttribute) == "openthat settings" }
+  windows().first { ["General", "Clipboard"].contains(text($0, kAXTitleAttribute)) }
 }
 
 /// What the rows say, and the one that is chosen.
-func rows() -> [String] {
-  (line().map(all) ?? []).filter { text($0, kAXRoleAttribute) == kAXButtonRole }
+func rows(_ window: AXUIElement? = line()) -> [String] {
+  (window.map(all) ?? []).filter { text($0, kAXRoleAttribute) == kAXButtonRole }
     .map { text($0, kAXDescriptionAttribute) }
 }
 

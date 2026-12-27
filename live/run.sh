@@ -19,6 +19,16 @@ hdiutil detach -quiet "$mount"
 codesign --verify --strict /Applications/openthat.app
 lipo -archs /Applications/openthat.app/Contents/MacOS/openthat
 du -sh /Applications/openthat.app "$image"
+
+# What a person allows in System Settings, so that a copy can be pasted into another program.
+id=io.github.umpty.openthat
+requirement=$(codesign -d -r- /Applications/openthat.app 2> /dev/null | sed -n 's/^.*designated => //p')
+csreq -r="$requirement" -b "$RUNNER_TEMP/requirement"
+for service in kTCCServicePostEvent kTCCServiceAccessibility; do
+  sudo sqlite3 "/Library/Application Support/com.apple.TCC/TCC.db" "insert or replace into access (service, client, client_type, auth_value, auth_reason, auth_version, csreq, indirect_object_identifier, flags) values ('$service', '$id', 0, 2, 4, 1, X'$(xxd -p "$RUNNER_TEMP/requirement" | tr -d '\n')', 'UNUSED', 0)"
+done
+sudo killall tccd || true
+
 sudo mdutil -i on / > /dev/null || true
 swiftc -swift-version 5 -suppress-warnings live/*.swift -o "$RUNNER_TEMP/driver"
 

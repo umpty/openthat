@@ -33,7 +33,9 @@ package final class ClipView: PanelView {
   package init(model: ClipModel) {
     self.model = model
     super.init(size: Theme.Size.clipboard, label: "Search the clipboard history")
-    field.placeholderString = "Clipboard"
+    field.placeholderAttributedString = NSAttributedString(
+      string: "Clipboard",
+      attributes: [.font: Theme.Face.line, .foregroundColor: Theme.Colour.muted])
     side.boxType = .custom
     side.borderWidth = 0
     side.fillColor = Theme.Colour.side
