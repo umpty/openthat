@@ -9,6 +9,7 @@ package final class Application {
   package let clips: ClipModel
   package let history: History
   package let snippets: Snippets
+  package let arrangement: Arrangement
   package let panel: LinePanel
   package let clipPanel: LinePanel
   package private(set) lazy var settings = SettingsWindow(
@@ -34,7 +35,8 @@ package final class Application {
     history = History(around: around, preferences: store)
     clips = ClipModel(around: around, history: history)
     snippets = Snippets(around: around, preferences: store)
-    model.extras = [snippets]
+    arrangement = Arrangement(windows: around.windows)
+    model.extras = [snippets, arrangement]
     panel = LinePanel(LineView(model: model, around: around), title: "openthat")
     clipPanel = LinePanel(ClipView(model: clips), title: "openthat clipboard")
     login = LoginModel(item: around.login)
@@ -59,6 +61,10 @@ package final class Application {
       AnyView(ClipboardSettings(settings: settings, shortcut: shortcut(.clipboard)))
     case .snippets:
       AnyView(SnippetSettings(settings: settings, snippets: snippets))
+    case .windows:
+      AnyView(
+        WindowSettings(
+          windows: around.windows, shortcuts: WindowLayout.allCases.map { shortcut(.window($0)) }))
     }
   }
 
@@ -66,6 +72,7 @@ package final class Application {
     switch action {
     case .line: panel.toggle()
     case .clipboard: clipPanel.isVisible ? clipPanel.dismiss() : showClipboard()
+    case .window(let layout): arrangement.arrange(layout)
     }
   }
 
@@ -94,9 +101,15 @@ package final class Application {
     follow()
     model.refreshCatalog()
     if store.isNew || !keys.problems.isEmpty {
-      showSettings(keys.problems[.clipboard] != nil ? .clipboard : .general)
+      showSettings(page(of: keys.problems.keys))
     }
     store.start()
+  }
+
+  /// Where the first shortcut stands that does not work.
+  private func page(of problems: Dictionary<Action, ShortcutProblem>.Keys) -> SettingsPage {
+    if problems.isEmpty || problems.contains(.line) { return .general }
+    return problems.contains(.clipboard) ? .clipboard : .windows
   }
 
   package func showSettings(_ page: SettingsPage? = nil) {

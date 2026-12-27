@@ -91,6 +91,7 @@ package struct Surroundings {
   package let watch: any ClipboardWatch
   package let paster: any Paster
   package let keyboard: any Keyboard
+  package let windows: any Windows
   package let login: any LoginItem
   package let hotKeys: any HotKeys
   /// What a key types on the keyboard in use.
@@ -105,7 +106,7 @@ package struct Surroundings {
     folder: URL,
     catalog: any Catalog, files: any FileFinder, opener: any Opener, symbols: any SymbolSource,
     rates: any RatesSource, clipboard: any Clipboard, watch: any ClipboardWatch, paster: any Paster,
-    keyboard: any Keyboard, login: any LoginItem, hotKeys: any HotKeys,
+    keyboard: any Keyboard, windows: any Windows, login: any LoginItem, hotKeys: any HotKeys,
     character: @escaping (UInt16) -> String?,
     programName: @escaping (String) -> String?,
     programIdentifier: @escaping (URL) -> String?
@@ -123,6 +124,7 @@ package struct Surroundings {
     self.watch = watch
     self.paster = paster
     self.keyboard = keyboard
+    self.windows = windows
     self.login = login
     self.hotKeys = hotKeys
     self.character = character

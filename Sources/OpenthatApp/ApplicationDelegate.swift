@@ -14,7 +14,8 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate {
       symbols: SystemSymbols(), rates: BankRates(),
       clipboard: SystemClipboard(pasteboard: .general),
       watch: PasteboardWatch(pasteboard: .general), paster: SystemPaster(pasteboard: .general),
-      keyboard: SystemKeyboard(pasteboard: .general), login: SystemLoginItem(),
+      keyboard: SystemKeyboard(pasteboard: .general), windows: SystemWindows(),
+      login: SystemLoginItem(),
       hotKeys: CarbonHotKeys(),
       character: { KeyboardMap.current.character(for: $0) }, programName: { Programs.name($0) },
       programIdentifier: { Bundle(url: $0)?.bundleIdentifier }))

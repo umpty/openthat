@@ -69,6 +69,10 @@ Settings, Snippets keeps texts with a keyword. Typed in the line, a snippet goes
 
 Keys are never recorded: openthat remembers the last characters up to the length of your longest keyword, in memory, and forgets them at a click, an arrow, return or another program. It hears nothing in password fields. It needs Accessibility.
 
+### Windows
+
+`left half`, `top right quarter`, `middle third`, `whole screen`, `next screen` and the like in the line put the window in front there. `back where it was` returns it to the place it had before the first of them. Settings, Windows has a shortcut for each, and `Use common ones` sets ⌃⌥ with an arrow and so on. This needs Accessibility, and macOS asks for it the first time. A window that fills its screen by itself stays there, and some programs do not take every size.
+
 ## Configuration
 
 Type `openthat settings`, or press ⌘, in the line. There is another shortcut to choose, opening at login, the mark in the menu bar, and whether files and System Settings are searched. When another program or macOS has the shortcut, the settings say so.
