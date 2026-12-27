@@ -55,3 +55,14 @@ struct KeyboardTests {
     #expect(pasteboard.data(forType: .rtf) == Data([1, 2]))
   }
 }
+
+struct WindowTests {
+  @Test func counts_from_the_top_of_the_first_screen() {
+    // A second screen above the first one, of 900 points.
+    let above = CGRect(x: 0, y: 900, width: 1920, height: 1055)
+    #expect(
+      SystemWindows.fromTop(above, 900) == CGRect(x: 0, y: -1055, width: 1920, height: 1055))
+    let first = CGRect(x: 0, y: 70, width: 1440, height: 805)
+    #expect(SystemWindows.fromTop(first, 900) == CGRect(x: 0, y: 25, width: 1440, height: 805))
+  }
+}

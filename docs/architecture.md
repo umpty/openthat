@@ -51,6 +51,8 @@ A file is replaced in one step. One that cannot be read is kept as `<name>.unrea
 
 **A keyword.** A listener beside other programs gets each key, never before them, so it cannot hold one up. After a match the keyword is erased with as many deletions, and the text is typed, or pasted when it has more than one line, because return would send it in many programs. The clipboard gets its contents back when macOS lets them be read.
 
+**A window.** Accessibility gives the window with the keyboard in the program in front. Its new frame follows from its screen, each edge rounded by itself, so that two halves meet. The place from before the first change is remembered for each window, until it is moved by hand. Then the place where it was left counts.
+
 **The shortcut.** It is registered with Carbon, the only public way that needs no permission. macOS refuses one that another program holds, and the settings open and say so.
 
 ## Threats

@@ -1,16 +1,27 @@
 package import Foundation
 
 /// What a shortcut can do in every program.
-package enum Action: String, CaseIterable, Sendable {
+package enum Action: Hashable, CaseIterable, Sendable {
   case line
   case clipboard
+  case window(WindowLayout)
+
+  package static let allCases = [.line, .clipboard] + WindowLayout.allCases.map(Action.window)
+
+  private var name: String {
+    switch self {
+    case .line: "line"
+    case .clipboard: "clipboard"
+    case .window(let layout): "window.\(layout.rawValue)"
+    }
+  }
 
   /// Option and space opens the line until another one is chosen. The others have none.
   package var standard: Shortcut? {
     self == .line ? Shortcut(keyCode: 49, character: nil, modifiers: .option) : nil
   }
 
-  fileprivate var key: String { "shortcut.\(rawValue)" }
+  fileprivate var key: String { "shortcut.\(name)" }
 }
 
 package struct Preferences: Sendable, Equatable {

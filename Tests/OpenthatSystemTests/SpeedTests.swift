@@ -31,7 +31,8 @@ struct SpeedTests {
       clipboard: SystemClipboard(pasteboard: .withUniqueName()),
       watch: PasteboardWatch(pasteboard: .withUniqueName()),
       paster: SystemPaster(pasteboard: .withUniqueName()),
-      keyboard: SystemKeyboard(pasteboard: .withUniqueName()), login: SystemLoginItem(),
+      keyboard: SystemKeyboard(pasteboard: .withUniqueName()), windows: SystemWindows(),
+      login: SystemLoginItem(),
       hotKeys: CarbonHotKeys(), character: { _ in nil }, programName: { _ in nil },
       programIdentifier: { _ in nil })
     let store = PreferencesStore(storage: NoStorage())

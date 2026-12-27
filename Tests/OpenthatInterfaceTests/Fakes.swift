@@ -57,6 +57,7 @@ final class FakeMac: Catalog, FileFinder, Opener, SymbolSource, RatesSource, Cli
   var pastes = 0
   let hotKeys = FakeHotKeys()
   let keyboard = FakeKeyboard()
+  let windows = FakeWindows()
   let folder = FileManager.default.temporaryDirectory.appending(
     path: "openthat-\(UUID().uuidString)")
 
@@ -128,7 +129,7 @@ final class FakeMac: Catalog, FileFinder, Opener, SymbolSource, RatesSource, Cli
       now: { self.now }, locale: { self.locale },
       zone: { TimeZone(identifier: "UTC") ?? .gmt }, folder: folder, catalog: self, files: self,
       opener: self, symbols: self, rates: self, clipboard: self, watch: self, paster: self,
-      keyboard: keyboard,
+      keyboard: keyboard, windows: windows,
       login: self, hotKeys: hotKeys, character: { _ in "t" },
       programName: { $0 == "com.example.letterbox" ? "Letterbox" : nil },
       programIdentifier: { "com.example.\($0.deletingPathExtension().lastPathComponent)" })
@@ -143,6 +144,30 @@ extension NSBitmapImageRep {
       samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB,
       bytesPerRow: 0, bitsPerPixel: 0)
   }
+}
+
+final class FakeWindows: Windows {
+  final class Window: WindowInFront {
+    let key: AnyHashable
+    var frame: CGRect
+    /// The smallest size that it takes.
+    var least = CGSize.zero
+    init(_ key: String, _ frame: CGRect) {
+      self.key = key
+      self.frame = frame
+    }
+    func move(to frame: CGRect) {
+      self.frame = CGRect(
+        x: frame.minX, y: frame.minY, width: max(frame.width, least.width),
+        height: max(frame.height, least.height))
+    }
+  }
+
+  var isAllowed = true
+  var asks = 0
+  var screens = [CGRect(x: 0, y: 25, width: 1440, height: 875)]
+  var front: (any WindowInFront)?
+  func ask() { asks += 1 }
 }
 
 final class FakeKeyboard: Keyboard {

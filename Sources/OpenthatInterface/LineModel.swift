@@ -156,7 +156,7 @@ package final class LineModel {
       switch $0.kind {
       case .file: preferences.findsFiles
       case .setting: preferences.findsSettings
-      case .application, .command, .snippet: true
+      case .application, .command, .snippet, .window: true
       }
     } + Command.allCases.compactMap(\.entry) + extras.flatMap(\.entries)
   }
