@@ -6,8 +6,12 @@ package struct Choices: Codable, Equatable, Sendable {
     var value: Double
     var date: Date
 
+    /// A file that was changed can have any number, and more than this makes no difference.
+    private static let most = 1000.0
+
     func now(_ now: Date) -> Double {
-      value * pow(0.5, max(0, now.timeIntervalSince(date)) / Choices.halfLife)
+      min(max(value, 0), Self.most)
+        * pow(0.5, max(0, now.timeIntervalSince(date)) / Choices.halfLife)
     }
   }
 

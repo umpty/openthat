@@ -6,7 +6,7 @@ package import OpenthatInterface
 /// Hears keys in other programs, and presses them. It only listens beside the others, so it can never hold a key up.
 package final class SystemKeyboard: Keyboard {
   /// On every key that this program presses, so that it does not hear itself.
-  private static let mark: Int64 = 0x6F70_656E
+  static let mark: Int64 = 0x6F70_656E
   private static let mostTyped = 200
   private static let mostInEvent = 16
   private static let pause = Duration.milliseconds(60)

@@ -95,11 +95,7 @@ package final class PasteboardWatch: ClipboardWatch {
     guard ClipRules.allows(types: types, sources: sources, leftOut: leftOut) else { return nil }
     let found = read(types: Set(types))
     // Another copy came in between, so the marks can be those of the other one. The next look has the new one.
-    guard pasteboard.changeCount == count else {
-      seen = count
-      return nil
-    }
-    return found
+    return pasteboard.changeCount == count ? found : nil
   }
 
   private var items: [NSPasteboardItem] { pasteboard.pasteboardItems ?? [] }

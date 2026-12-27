@@ -25,6 +25,15 @@ struct KeyboardTests {
     #expect(try press("\u{F702}", 123, .function) == .other && press("\t", 48) == .other)
   }
 
+  /// Otherwise a snippet with its own keyword in it would never end.
+  @Test func does_not_hear_itself() throws {
+    let source = try #require(CGEventSource(stateID: .privateState))
+    let event = try #require(CGEvent(keyboardEventSource: source, virtualKey: 0, keyDown: true))
+    #expect(SystemKeyboard.press(try #require(NSEvent(cgEvent: event))) != nil)
+    event.setIntegerValueField(.eventSourceUserData, value: SystemKeyboard.mark)
+    #expect(SystemKeyboard.press(try #require(NSEvent(cgEvent: event))) == nil)
+  }
+
   @Test func a_click_is_something_else() throws {
     let click = try #require(
       NSEvent.mouseEvent(
