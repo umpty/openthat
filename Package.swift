@@ -12,47 +12,51 @@ let settings: [SwiftSetting] = [
   .enableUpcomingFeature("MemberImportVisibility"),
   .enableUpcomingFeature("NonisolatedNonsendingByDefault"),
 ]
+let interfaceSettings = settings + [.defaultIsolation(MainActor.self)]
 
 let package = Package(
   name: "openthat",
   platforms: [.macOS(.v15)],
   products: [
-    .library(
-      name: "Openthat",
-      targets: ["Openthat"]
-    ),
     .executable(
       name: "openthat",
-      targets: ["OpenthatCLI"]
-    ),
-  ],
-  dependencies: [
-    .package(url: "https://github.com/apple/swift-argument-parser", from: "1.8.2"),
-    .package(url: "https://github.com/apple/swift-system", from: "1.9.1"),
+      targets: ["OpenthatApp"]
+    )
   ],
   targets: [
     .target(
-      name: "Openthat",
+      name: "OpenthatCore",
       swiftSettings: settings
+    ),
+    .target(
+      name: "OpenthatInterface",
+      dependencies: ["OpenthatCore"],
+      swiftSettings: interfaceSettings
+    ),
+    .target(
+      name: "OpenthatSystem",
+      dependencies: ["OpenthatCore", "OpenthatInterface"],
+      swiftSettings: interfaceSettings
     ),
     .executableTarget(
-      name: "OpenthatCLI",
-      dependencies: [
-        "Openthat",
-        .product(name: "ArgumentParser", package: "swift-argument-parser"),
-        .product(name: "SystemPackage", package: "swift-system"),
-      ],
+      name: "OpenthatApp",
+      dependencies: ["OpenthatCore", "OpenthatInterface", "OpenthatSystem"],
+      swiftSettings: interfaceSettings
+    ),
+    .testTarget(
+      name: "OpenthatCoreTests",
+      dependencies: ["OpenthatCore"],
       swiftSettings: settings
     ),
     .testTarget(
-      name: "OpenthatTests",
-      dependencies: ["Openthat"],
-      swiftSettings: settings
+      name: "OpenthatInterfaceTests",
+      dependencies: ["OpenthatCore", "OpenthatInterface"],
+      swiftSettings: interfaceSettings
     ),
     .testTarget(
-      name: "OpenthatCLITests",
-      dependencies: ["OpenthatCLI"],
-      swiftSettings: settings
+      name: "OpenthatSystemTests",
+      dependencies: ["OpenthatCore", "OpenthatSystem", "OpenthatApp"],
+      swiftSettings: interfaceSettings
     ),
   ],
   swiftLanguageModes: [.v6]

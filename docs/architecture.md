@@ -2,42 +2,73 @@
 
 ## Context
 
-What the program talks to: users, files, services, devices.
+openthat is an application without a window of its own until its shortcut is pressed. It reads the folders with applications, the list of panes that comes with System Settings and the index of Spotlight. It talks to one server, the European Central Bank, and only after the user asked for exchange rates.
 
 ## Components
 
 | Component | Responsible for | May depend on |
 |---|---|---|
-| | | |
+| `OpenthatCore` | Values and rules: how a name is compared, how well it fits, what was learned, the calculator with its units and rates, preferences, files for one user. No windows | Foundation |
+| `OpenthatInterface` | `LineModel`, which knows what is typed, found and chosen, the line, the settings, and `Application`, which connects the parts | `OpenthatCore`, AppKit, SwiftUI |
+| `OpenthatSystem` | The real applications, panes, files, symbols, rates, clipboard, shortcut and login item | `OpenthatInterface`, CoreServices, Carbon, ServiceManagement |
+| `OpenthatApp` | The mark in the menu bar, and the start | All |
+
+The interface reaches the system only through `Surroundings`, so every rule is tested with a Mac made for it.
 
 ## Concurrency
 
-The one model the program uses: which threads or tasks exist, what each owns, how they communicate.
+The main actor owns all state. Reading the disk, asking Spotlight and drawing symbols happen outside it and come back as values.
+
+A key is answered in the same turn: programs, settings and the calculator are in memory. Files come later, 60 ms after the last key at the earliest, and always below what is there, so that nothing moves away under a finger. One question to Spotlight runs at a time, and only the last text waits for its turn.
+
+At rest there is no timer and no watcher. The list of applications is read again each time the line opens, while the old one can be used already.
 
 ## Data
 
-What is stored, where, in which format, and how the format is versioned.
+Everything is in `~/Library/Application Support/openthat`, a folder that only its user can open.
+
+| What | Where | Format |
+|---|---|---|
+| Preferences | The defaults of `io.github.umpty.openthat` | One key for each preference. One that cannot be read falls back alone |
+| What was chosen after which text | `choices.json` | At most 500 texts and 500 things, each with a weight that halves in 30 days |
+| Exchange rates | `rates.json` | The rates of one day, and when they were fetched |
+
+A file is replaced in one step. One that cannot be read is kept as `<name>.unreadable`.
 
 ## Flows
 
-The paths that matter most, step by step.
+**A key.** The text is read as a calculation, and every name is compared with it: the same, the start, a word, the starts of several words, a part, letters in order, and one mistake. What was chosen before after this text, or after a longer or shorter one, adds to that. The best stands first and is chosen.
+
+**The calculator.** It answers when the whole text is a calculation or a measure, and otherwise says nothing. Numbers are decimal and exact for 38 digits, and only roots, logarithms and angles are not. A single separator is the decimal point, unless it can only be a group in the country of the Mac.
+
+**Exchange rates.** Without rates a calculation with money offers to get them. That is the consent for one address. Later ones are fetched when money is calculated with and they are older than 12 hours, at most every ten minutes. When that fails the old ones stay, with their day next to the answer.
+
+**The shortcut.** It is registered with Carbon, the only public way that needs no permission. macOS refuses one that another program holds, and the settings open and say so.
 
 ## Threats
 
 | Asset | Entry point | Trust boundary | Threat | Defence |
 |---|---|---|---|---|
-| | | | | |
+| The user, who opens what the line says | Names of files and applications | Whoever made the file | A name that turns its text around or hides its end | Such characters and line breaks are taken out before a name is shown, and the place of a file stands next to it |
+| Files | The typed text | What is pasted into it | A text that changes the question to Spotlight | Signs with a meaning there are escaped. The first 200 characters count |
+| The application | The typed text | What is pasted into it | A calculation without end | Limits on length, parts, depth, powers and factorials |
+| The trust in an answer | The answer of the bank | The network | Wrong or endless rates | TLS, one host, 200 KB, and anything unexpected in the file means no rates |
+| What the user looks for | `choices.json` | Other users of the Mac | Reading it | A folder and files for one user |
 
-Out of scope:
+Out of scope: a program that already runs as the same user.
 
 ## Constraints
 
-Supported platforms and the reference machine that budgets are measured on.
+macOS 15, 26 and 27, on Apple silicon and Intel. The live tests run on Apple silicon.
 
 | Budget | Target | Measured by |
 |---|---|---|
-| | | |
+| From a key to a drawn line | under 20 ms for 99 of 100 | `SpeedTests` |
+| From the shortcut to the line | under 100 ms for 19 of 20 | `live/main.swift` |
+| Processor at rest | under 0.05 s in two minutes | `live/main.swift` |
+| Memory at rest | under 60 MB | `live/main.swift` |
+| Disk image | under 4 MB | `make bundle` |
 
 ## Design tokens
 
-For a project with a screen: the file that defines them.
+`Sources/OpenthatInterface/Theme.swift`.

@@ -1,0 +1,189 @@
+import AppKit
+import Carbon.HIToolbox
+import Foundation
+
+// Uses the installed application the way a person does.
+guard ProcessInfo.processInfo.environment["GITHUB_ACTIONS"] == "true" else {
+  print("live tests take over the screen and the keyboard, so they only run on a worker")
+  exit(2)
+}
+
+if CommandLine.arguments.count > 2 { soak(minutes: Double(CommandLine.arguments[2]) ?? 30) }
+
+let finder = "com.apple.finder"
+
+// A first start.
+run("/usr/bin/defaults", "delete", identifier)
+open()
+check("the first start shows the settings", waitFor(20) { settings() != nil } != nil)
+wait(1)
+picture("settings")
+check(
+  "the shortcut is free",
+  !(settings().map(all) ?? []).contains { text($0, kAXValueAttribute).contains("sed by") })
+if let settings = settings(), let button = attribute(settings, kAXCloseButtonAttribute) {
+  AXUIElementPerformAction(unsafeDowncast(button, to: AXUIElement.self), kAXPressAction as CFString)
+}
+check("the settings close", waitFor { settings() == nil } != nil)
+
+// The line comes over the program in front and leaves it there.
+running(finder)?.activate()
+_ = waitFor { front() == "Finder" }
+var openings: [Double] = []
+for _ in 0..<20 {
+  if let time = callLine() { openings.append(time) }
+  key(Key.escape)
+  _ = waitFor { !isLineShown() }
+}
+check(
+  "the line opens within 100 ms", openings.count == 20 && openings.sorted()[18] < 100,
+  "\(openings.map { Int($0) })")
+check("the program in front stays there", front() == "Finder", front())
+
+_ = callLine()
+picture("line")
+type("te")
+check(
+  "programs are found", waitFor { rows().contains { $0.hasPrefix("TextEdit") } } != nil, "\(rows())"
+)
+picture("list")
+type("xtedit")
+_ = waitFor { chosen()?.hasPrefix("TextEdit") == true }
+key(Key.enter)
+check(
+  "return opens the program in front",
+  waitFor(30) { front() == "TextEdit" } != nil, front())
+check("the line is gone after that", !isLineShown())
+running("com.apple.TextEdit")?.forceTerminate()
+_ = waitFor { running("com.apple.TextEdit") == nil }
+
+// Settings of macOS.
+_ = callLine()
+type("displays")
+check(
+  "settings are found", waitFor { chosen() == "Displays, System Settings" } != nil, "\(rows())")
+picture("settings-of-macos")
+key(Key.enter)
+check(
+  "a pane opens",
+  waitFor(30) { running("com.apple.systempreferences") != nil } != nil)
+wait(3)
+picture("pane")
+running("com.apple.systempreferences")?.forceTerminate()
+
+// The calculator.
+_ = callLine()
+type("(12.5+3)*4")
+wait(0.3)
+picture("calculator")
+key(Key.enter)
+check(
+  "return copies the answer",
+  waitFor { NSPasteboard.general.string(forType: .string) == "62" } != nil)
+_ = callLine()
+type("5 ft 11 in to cm")
+wait(0.3)
+picture("units")
+key(Key.escape)
+
+// Files, by the index of Spotlight.
+let documents = URL.documentsDirectory
+let report = documents.appending(path: "zebra crossing 2027.txt")
+try? FileManager.default.createDirectory(at: documents, withIntermediateDirectories: true)
+try? Data("stripes".utf8).write(to: report)
+let isIndexed =
+  waitFor(120) {
+    wait(1)
+    return run("/usr/bin/mdfind", "-name", "zebra crossing").contains(report.lastPathComponent)
+  } != nil
+if isIndexed {
+  _ = callLine()
+  type("zebra cro")
+  let isFound = waitFor(5) { rows().contains { $0.hasPrefix(report.lastPathComponent) } }
+  check("files are found", isFound != nil, "\(rows()) \(isFound ?? 0) ms")
+  picture("file")
+  check(
+    "no question of macOS came for that",
+    run("/usr/bin/pgrep", "-x", "UserNotificationCenter").isEmpty)
+  key(Key.enter)
+  check("a file opens", waitFor(30) { front() == "TextEdit" } != nil, front())
+  running("com.apple.TextEdit")?.forceTerminate()
+  _ = callLine()
+  type("zeb")
+  wait(0.02)
+  check(
+    "a file that was opened is there at once", chosen()?.hasPrefix("zebra") == true, "\(rows())")
+  key(Key.escape)
+} else {
+  check("Spotlight has an index, so files could be tested", false)
+}
+
+// It learns.
+_ = callLine()
+type("s")
+_ = waitFor { rows().count > 3 }
+key(Key.down)
+key(Key.down)
+wait(0.1)
+let wanted = chosen() ?? "nothing"
+key(Key.enter)
+wait(4)
+NSWorkspace.shared.frontmostApplication?.forceTerminate()
+_ = callLine()
+type("s")
+wait(0.3)
+check("what was chosen comes first", chosen() == wanted, "\(wanted), then \(chosen() ?? "nothing")")
+key(Key.escape)
+
+// Ways out.
+_ = callLine()
+key(Key.space, .maskAlternate)
+check("the shortcut closes the line too", waitFor { !isLineShown() } != nil)
+_ = callLine()
+click(CGPoint(x: 200, y: 700))
+check("a click elsewhere closes the line", waitFor { !isLineShown() } != nil)
+
+// The dark look.
+run(
+  "/usr/bin/osascript", "-e",
+  "tell application \"System Events\" to tell appearance preferences to set dark mode to true")
+wait(2)
+_ = callLine()
+type("s")
+wait(0.5)
+picture("dark")
+key(Key.escape)
+
+// At rest.
+wait(5)
+if let process = running()?.processIdentifier, let rest = measure(process, for: 120) {
+  check("it rests", rest.seconds < 0.05, "\(rest.seconds) s of processor time in 120 s")
+  check("it hardly wakes", rest.wakes < 60, "\(rest.wakes) wakes in 120 s")
+  check("it stays small", rest.megabytes < 60, "\(rest.megabytes) MB")
+}
+let connections = run(
+  "/usr/sbin/lsof", "-nP", "-a", "-i", "-p", "\(running()?.processIdentifier ?? 0)")
+check("it opened no connection", connections.isEmpty, connections)
+let store = URL.applicationSupportDirectory.appending(path: "openthat")
+let permissions = run(
+  "/usr/bin/stat", "-f", "%Lp", store.path, store.appending(path: "choices.json").path)
+check("only its user can read what it learned", permissions == "700\n600\n", permissions)
+quit()
+
+// Another program has the shortcut.
+var holder: EventHotKeyRef?
+let status = RegisterEventHotKey(
+  UInt32(Key.space), UInt32(optionKey), EventHotKeyID(signature: 1, id: 1),
+  GetApplicationEventTarget(), OptionBits(kEventHotKeyExclusive), &holder)
+open()
+let isSaid =
+  waitFor(20) {
+    (settings().map(all) ?? []).contains {
+      text($0, kAXValueAttribute) == "Used by another application"
+        || text($0, kAXDescriptionAttribute) == "Used by another application"
+    }
+  } != nil
+picture("taken")
+check("it says that the shortcut is taken", status == noErr && isSaid)
+quit()
+exit(failures == 0 ? 0 : 1)
