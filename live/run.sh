@@ -24,18 +24,15 @@ du -sh /Applications/openthat.app "$image"
 id=io.github.umpty.openthat
 requirement=$(codesign -d -r- /Applications/openthat.app 2> /dev/null | sed -n 's/^.*designated => //p')
 csreq -r="$requirement" -b "$RUNNER_TEMP/requirement"
-for service in kTCCServicePostEvent kTCCServiceAccessibility; do
-  sudo sqlite3 "/Library/Application Support/com.apple.TCC/TCC.db" "insert or replace into access (service, client, client_type, auth_value, auth_reason, auth_version, csreq, indirect_object_identifier, flags) values ('$service', '$id', 0, 2, 4, 1, X'$(xxd -p "$RUNNER_TEMP/requirement" | tr -d '\n')', 'UNUSED', 0)"
-done
+sudo sqlite3 "/Library/Application Support/com.apple.TCC/TCC.db" "insert or replace into access (service, client, client_type, auth_value, auth_reason, auth_version, csreq, indirect_object_identifier, flags) values ('kTCCServiceAccessibility', '$id', 0, 2, 4, 1, X'$(xxd -p "$RUNNER_TEMP/requirement" | tr -d '\n')', 'UNUSED', 0)"
 sudo killall tccd || true
 
 # The virtual Mac has Spotlight switched off.
 for service in mds mds.index mds.scan; do
-  sudo launchctl enable "system/com.apple.metadata.$service" || true
-  sudo launchctl bootstrap system "/System/Library/LaunchDaemons/com.apple.metadata.$service.plist" 2> /dev/null || true
+  sudo launchctl enable "system/com.apple.metadata.$service"
 done
-sudo mdutil -i on / || true
-mdutil -s / || true
+launchctl enable "gui/$(id -u)/com.apple.corespotlightd"
+sudo mdutil -i on / /System/Volumes/Data > /dev/null || true
 swiftc -swift-version 5 -suppress-warnings live/*.swift -o "$RUNNER_TEMP/driver"
 
 # The first picture can make macOS ask for something, which would take the keyboard from the first test.

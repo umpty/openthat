@@ -18,7 +18,7 @@ package final class SystemKeyboard: Keyboard {
 
   package init(pasteboard: NSPasteboard) { self.pasteboard = pasteboard }
 
-  package var isAllowed: Bool { AXIsProcessTrusted() && CGPreflightPostEventAccess() }
+  package var isAllowed: Bool { Trust.isGiven }
 
   private var canRead: Bool {
     guard #available(macOS 15.4, *) else { return true }
