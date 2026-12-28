@@ -30,10 +30,20 @@ sudo killall tccd || true
 # The virtual Mac has Spotlight switched off.
 for service in mds mds.index mds.scan; do
   sudo launchctl enable "system/com.apple.metadata.$service"
+  sudo launchctl bootstrap system "/System/Library/LaunchDaemons/com.apple.metadata.$service.plist" 2> /dev/null || true
 done
 launchctl enable "gui/$(id -u)/com.apple.corespotlightd"
-sudo mdutil -i on / /System/Volumes/Data > /dev/null || true
-swiftc -swift-version 5 -suppress-warnings live/*.swift -o "$RUNNER_TEMP/driver"
+launchctl bootstrap "gui/$(id -u)" /System/Library/LaunchAgents/com.apple.corespotlightd.plist 2> /dev/null || true
+for volume in / /System/Volumes/Data; do
+  sudo mdutil -i on "$volume" || true
+done
+
+# An older system has no compiler that reads this, so it gets the driver that was built elsewhere.
+if [ -f dist/driver ]; then
+  install -m 755 dist/driver "$RUNNER_TEMP/driver"
+else
+  swiftc -swift-version 5 -suppress-warnings live/*.swift -o "$RUNNER_TEMP/driver"
+fi
 
 # The first picture can make macOS ask for something, which would take the keyboard from the first test.
 screencapture -x "$out/first.png" || true
