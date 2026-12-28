@@ -80,7 +80,7 @@ Settings, Results has every application and pane with a switch, those of macOS s
 
 Type `openthat settings`, or press ⌘, in the line. There is another shortcut to choose, opening at login, the mark in the menu bar, and whether files and System Settings are searched. When another program or macOS has the shortcut, the settings say so.
 
-Files are found by the index of Spotlight, so not in places that Spotlight leaves out, and not in your Library folder.
+Files are found by the index of Spotlight, so not in places that Spotlight leaves out, not in your Library folder and not in hidden folders.
 
 Searching needs no permission. openthat opens one network connection, and only after you chose `Get exchange rates`: it reads the daily rates of the European Central Bank, from then on again when you calculate with money and they are older than half a day. The day of the rates stands next to the answer. Settings removes them again.
 

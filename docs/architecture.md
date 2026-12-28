@@ -77,6 +77,7 @@ macOS 15, 26 and 27, on Apple silicon and Intel. The live tests run on Apple sil
 | Budget | Target | Measured by |
 |---|---|---|
 | From a key to a drawn line | under 20 ms for 99 of 100 | `SpeedTests` |
+| From the first letter to the list, seen from outside | under 50 ms for 19 of 20 | `live/proof.swift` |
 | From the shortcut to the line | under 100 ms for 19 of 20 | `live/main.swift` |
 | Processor at rest | under 0.05 s in two minutes | `live/main.swift` |
 | Memory at rest | under 60 MB | `live/main.swift` |

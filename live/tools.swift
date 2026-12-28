@@ -172,9 +172,20 @@ func type(_ text: String, pause: useconds_t = 10_000) {
   }
 }
 
-func picture(_ name: String) {
+func picture(_ name: String, area: String? = nil) {
   wait(0.5)
-  run("/usr/sbin/screencapture", "-x", out.appending(path: "\(name).png").path)
+  let process = Process()
+  process.executableURL = URL(filePath: "/usr/sbin/screencapture")
+  process.arguments =
+    ["-x"] + (area.map { ["-R", $0] } ?? []) + [out.appending(path: "\(name).png").path]
+  try? process.run()
+  // The virtual Mac asks once whether its own agent may capture the screen.
+  let start = Date()
+  while process.isRunning, Date().timeIntervalSince(start) < 15 {
+    allowCapture()
+    wait(0.3)
+  }
+  if process.isRunning { process.terminate() }
 }
 
 func open() { run("/usr/bin/open", "/Applications/openthat.app") }

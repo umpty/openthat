@@ -10,6 +10,10 @@ guard ProcessInfo.processInfo.environment["GITHUB_ACTIONS"] == "true" else {
 
 // Every line at once, also when the run is ended in the middle.
 setlinebuf(stdout)
+if CommandLine.arguments.count > 2, CommandLine.arguments[2] == "proof" {
+  prove()
+  exit(failures == 0 ? 0 : 1)
+}
 if CommandLine.arguments.count > 2 { soak(minutes: Double(CommandLine.arguments[2]) ?? 30) }
 
 let finder = "com.apple.finder"
@@ -159,7 +163,15 @@ key(Key.escape)
 
 // At rest.
 wait(5)
-if let process = running()?.processIdentifier, let rest = measure(process, for: 120) {
+if let process = running()?.processIdentifier {
+  // In parts, so that work which only follows the last use can be told from work that goes on.
+  let parts = (0..<4).compactMap { _ in measure(process, for: 30) }
+  print("     each 30 s:", parts.map { "\($0.seconds) s, \($0.wakes) wakes" })
+  let rest = (
+    seconds: parts.reduce(0) { $0 + $1.seconds }, wakes: parts.reduce(0) { $0 + $1.wakes },
+    megabytes: parts.last?.megabytes ?? .infinity
+  )
+  check("it was measured", parts.count == 4)
   check("it rests", rest.seconds < 0.05, "\(rest.seconds) s of processor time in 120 s")
   check("it hardly wakes", rest.wakes < 60, "\(rest.wakes) wakes in 120 s")
   check("it stays small", rest.megabytes < 60, "\(rest.megabytes) MB")

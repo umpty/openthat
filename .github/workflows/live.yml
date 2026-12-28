@@ -29,6 +29,7 @@ jobs:
           path: dist/*.dmg
           if-no-files-found: error
       - run: live/run.sh dist/*.dmg "$RUNNER_TEMP/live"
+      - run: live/run.sh dist/*.dmg "$RUNNER_TEMP/live" proof
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
@@ -52,6 +53,7 @@ jobs:
           name: openthat
           path: dist
       - run: live/run.sh dist/*.dmg "$RUNNER_TEMP/live"
+      - run: live/run.sh dist/*.dmg "$RUNNER_TEMP/live" proof
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
