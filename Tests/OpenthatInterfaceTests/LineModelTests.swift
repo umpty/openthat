@@ -138,6 +138,24 @@ struct LineModelTests {
     #expect(desk.mac.questions == ["leas"])
   }
 
+  @Test func a_hidden_program_is_never_found() async {
+    let desk = await Desk()
+    await desk.type("le")
+    desk.model.hide()
+    #expect(desk.titles.first == "Lectern" && !desk.titles.contains("Ledger"))
+    #expect(desk.titles.contains("lease-2027.pdf"))
+    #expect(desk.model.installed.map(\.title).contains("Ledger"))
+    desk.model.move(by: 10)
+    let before = desk.titles
+    desk.model.hide()
+    #expect(desk.titles == before)
+    let again = PreferencesStore(storage: desk.storage)
+    #expect(again.current.hidden == ["application:Ledger"])
+    desk.store.update { $0.hidden = [] }
+    await desk.type("led")
+    #expect(desk.chosen == "Ledger")
+  }
+
   @Test func obeys_its_own_commands() async {
     let desk = await Desk()
     await desk.type("quit openthat")

@@ -110,6 +110,18 @@ struct SearchTests {
     #expect(choices.isEmpty && choices == Choices())
   }
 
+  @Test func a_file_with_impossible_weights_does_no_harm() throws {
+    var choices = Choices()
+    choices.add("Calendar", after: Query("ca"), at: now)
+    let text = String(decoding: try JSONEncoder().encode(choices), as: UTF8.self)
+    for value in ["-1e308", "1e308", "-1"] {
+      let changed = text.replacingOccurrences(of: "\"value\":1", with: "\"value\":\(value)")
+      #expect(changed != text)
+      let read = try JSONDecoder().decode(Choices.self, from: Data(changed.utf8))
+      #expect(!titles("ca", programs, read).isEmpty)
+    }
+  }
+
   @Test func the_order_never_depends_on_the_order_of_the_entries() {
     var random = Seeded(state: 3)
     let expected = titles("p", programs)

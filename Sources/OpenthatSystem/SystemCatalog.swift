@@ -50,10 +50,12 @@ package final class SystemCatalog: Catalog {
     var found: [URL] = places.single.filter { (try? $0.checkResourceIsReachable()) == true }
     for folder in places.applications { collect(folder, depth: 0, into: &found) }
     var seen: Set<String> = []
-    return found.prefix(most).compactMap { url in
+    let entries = found.prefix(most).compactMap { url -> Entry? in
       guard seen.insert(url.resolvingSymlinksInPath().path).inserted else { return nil }
       return application(at: url)
     }
+    let count = Dictionary(grouping: entries, by: \.title).mapValues(\.count)
+    return entries.map { count[$0.title] == 1 ? $0 : application(at: $0.url, isTwin: true) ?? $0 }
   }
 
   private nonisolated static func collect(_ folder: URL, depth: Int, into found: inout [URL]) {
@@ -73,15 +75,18 @@ package final class SystemCatalog: Catalog {
     }
   }
 
-  package nonisolated static func application(at url: URL) -> Entry? {
+  /// An application by the name that it has on this Mac.
+  package nonisolated static func application(at url: URL, isTwin: Bool = false) -> Entry? {
     let file = url.deletingPathExtension().lastPathComponent
     let shown = (try? url.resourceValues(forKeys: [.localizedNameKey]))?.localizedName ?? file
     let title = Shown.line(shown.hasSuffix(".app") ? String(shown.dropLast(4)) : shown)
     guard !title.isEmpty else { return nil }
     let information = plist(url.appending(path: "Contents/Info.plist"))
     let others = ["CFBundleDisplayName", "CFBundleName"].compactMap { information?[$0] as? String }
+    // Two with the same name are told apart by where they are.
+    let detail = isTwin ? Shown.line(url.path) : "Application"
     return Entry(
-      id: "application:\(url.path)", kind: .application, title: title, detail: "Application",
+      id: "application:\(url.path)", kind: .application, title: title, detail: detail,
       url: url, otherNames: [file] + others)
   }
 

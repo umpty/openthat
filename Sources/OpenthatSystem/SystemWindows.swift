@@ -1,11 +1,19 @@
 package import AppKit
 package import OpenthatInterface
 
+enum Trust {
+  /// Whether macOS gave Accessibility to this program.
+  ///
+  /// On macOS 27 the question `AXIsProcessTrusted` alone already starts the warning of macOS, so the quiet one comes
+  /// first and nobody is bothered before a function needs it.
+  static var isGiven: Bool { CGPreflightPostEventAccess() && AXIsProcessTrusted() }
+}
+
 /// The windows of other programs, by accessibility.
 package final class SystemWindows: Windows {
   package init() {}
 
-  package var isAllowed: Bool { AXIsProcessTrusted() }
+  package var isAllowed: Bool { Trust.isGiven }
 
   package func ask() {
     let options = ["AXTrustedCheckOptionPrompt": true] as CFDictionary

@@ -148,6 +148,7 @@ package final class LineView: PanelView {
   override func command(_ key: String) -> Bool {
     switch key {
     case "\r": model.reveal()
+    case "\u{7F}", "\u{8}": model.hide()
     case ",": model.commanded(.settings)
     case "c" where field.currentEditor()?.selectedRange.length == 0 && model.answer != nil:
       model.copyAnswer()

@@ -125,6 +125,20 @@ struct ClipTests {
     #expect(await ClipStore(folder: scratch.folder).clips.count == 30)
   }
 
+  @Test func an_index_with_impossible_sizes_does_no_harm() async throws {
+    let scratch = try Scratch()
+    let store = ClipStore(folder: scratch.folder)
+    for text in ["one", "two"] { try await store.add(copied(text), at: now) }
+    let index = scratch.folder.appending(path: "index.json")
+    let text = try String(contentsOf: index, encoding: .utf8)
+    let changed = text.replacingOccurrences(of: "\"bytes\":3", with: "\"bytes\":\(Int.max)")
+    #expect(changed != text)
+    try Data(changed.utf8).write(to: index)
+    let again = ClipStore(folder: scratch.folder)
+    try await again.add(copied("three"), at: now)
+    #expect(await again.clips.count == 3)
+  }
+
   @Test func never_keeps_what_is_marked_or_left_out() {
     func allows(_ types: [String], _ sources: Set<String>, _ leftOut: Set<String> = []) -> Bool {
       ClipRules.allows(types: types, sources: sources, leftOut: leftOut)

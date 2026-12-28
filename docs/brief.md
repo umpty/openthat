@@ -47,8 +47,8 @@ In this order, each a slice that works by itself:
 3. Snippets.
 4. Windows: halves, quarters, thirds, whole, the next screen, back.
 5. Hiding applications from the results.
-6. Quick links and scripts.
-7. Taking over quick links and snippets that Raycast exported.
+
+Later: quick links and own scripts as commands, and taking over the quick links and snippets that Raycast exported.
 
 ## Non goals
 

@@ -7,7 +7,8 @@ enum Program {
   private static let usage = """
     USAGE: openthat [--version] [--help]
 
-    Opens applications, settings and files and calculates from one line. Without an option it starts the application.
+    Opens applications, settings and files from one line, calculates, keeps a clipboard history and snippets, and
+    arranges windows. Without an option it starts the application.
 
     Exit codes: 0 success, 1 failure, 2 wrong usage.
     """

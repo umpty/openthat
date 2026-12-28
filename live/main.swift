@@ -8,6 +8,8 @@ guard ProcessInfo.processInfo.environment["GITHUB_ACTIONS"] == "true" else {
   exit(2)
 }
 
+// Every line at once, also when the run is ended in the middle.
+setlinebuf(stdout)
 if CommandLine.arguments.count > 2 { soak(minutes: Double(CommandLine.arguments[2]) ?? 30) }
 
 let finder = "com.apple.finder"
@@ -54,8 +56,7 @@ check(
   "return opens the program in front",
   waitFor(30) { front() == "TextEdit" } != nil, front())
 check("the line is gone after that", !isLineShown())
-running("com.apple.TextEdit")?.forceTerminate()
-_ = waitFor { running("com.apple.TextEdit") == nil }
+end("com.apple.TextEdit")
 
 // Settings of macOS.
 _ = callLine()
@@ -69,7 +70,7 @@ check(
   waitFor(30) { running("com.apple.systempreferences") != nil } != nil)
 wait(3)
 picture("pane")
-running("com.apple.systempreferences")?.forceTerminate()
+end("com.apple.systempreferences")
 
 // The calculator.
 _ = callLine()
@@ -93,7 +94,9 @@ try? FileManager.default.createDirectory(at: documents, withIntermediateDirector
 try? Data("stripes".utf8).write(to: report)
 let isIndexed =
   waitFor(120) {
-    wait(1)
+    // An index that has just been switched on forgets what it was given too early.
+    run("/usr/bin/mdimport", report.path)
+    wait(2)
     return run("/usr/bin/mdfind", "-name", "zebra crossing").contains(report.lastPathComponent)
   } != nil
 if isIndexed {
@@ -107,7 +110,7 @@ if isIndexed {
     run("/usr/bin/pgrep", "-x", "UserNotificationCenter").isEmpty)
   key(Key.enter)
   check("a file opens", waitFor(30) { front() == "TextEdit" } != nil, front())
-  running("com.apple.TextEdit")?.forceTerminate()
+  end("com.apple.TextEdit")
   _ = callLine()
   type("zeb")
   wait(0.02)
@@ -128,7 +131,7 @@ wait(0.1)
 let wanted = chosen() ?? "nothing"
 key(Key.enter)
 wait(4)
-NSWorkspace.shared.frontmostApplication?.forceTerminate()
+if let program = NSWorkspace.shared.frontmostApplication?.bundleIdentifier { end(program) }
 _ = callLine()
 type("s")
 wait(0.3)
@@ -209,7 +212,8 @@ picture("clipboard")
 check("the history opens", opened != nil)
 check(
   "copies are kept, and nothing that is marked",
-  rows(history()) == ["second copy of the day", "first copy of the day"]
+  rows(history()).filter { !["Paste", "Delete"].contains($0) }
+    == ["second copy of the day", "first copy of the day"]
     && !isOnDisk("a password"), "\(rows(history()))")
 type("first")
 wait(0.3)
@@ -227,7 +231,7 @@ check(
   "what is deleted is gone from the disk",
   waitFor(5) { !isOnDisk("first copy of the day") } != nil && isOnDisk("second copy of the day"))
 key(Key.escape)
-running("com.apple.TextEdit")?.forceTerminate()
+end("com.apple.TextEdit")
 wait(25)
 if let process = running()?.processIdentifier, let rest = measure(process, for: 60) {
   check(
@@ -235,6 +239,115 @@ if let process = running()?.processIdentifier, let rest = measure(process, for: 
     "\(rest.seconds) s of processor time and \(rest.wakes) wakes in 60 s, \(rest.megabytes) MB")
 }
 run("/usr/bin/defaults", "write", identifier, "keepsClipboard", "-bool", "false")
+quit()
+
+// Snippets, while typing and from the line.
+let snippets = """
+  [{"id":"00000000-0000-4000-8000-000000000001","name":"Address","keyword":";ad","text":"Harbor Street 14"},
+  {"id":"00000000-0000-4000-8000-000000000002","name":"Letter","keyword":"ltr","text":"Dear {cursor},\\nbye"}]
+  """
+let folder = URL.applicationSupportDirectory.appending(path: "openthat")
+try? Data(snippets.utf8).write(to: folder.appending(path: "snippets.json"))
+run("/usr/bin/defaults", "write", identifier, "expandsSnippets", "-bool", "true")
+// TextEdit would change what is typed by itself.
+for name in ["Capitalization", "SpellingCorrection", "TextReplacement", "TextCompletion"] {
+  run("/usr/bin/defaults", "write", "-g", "NSAutomatic\(name)Enabled", "-bool", "false")
+}
+run(
+  "/usr/bin/defaults", "write", "com.apple.TextEdit", "CorrectSpellingAutomatically", "-bool",
+  "false")
+open()
+_ = waitFor(20) { running() != nil }
+wait(3)
+run("/usr/bin/open", "-a", "TextEdit")
+_ = waitFor(30) { front() == "TextEdit" }
+wait(1)
+key(45, .maskCommand)
+wait(2)
+NSPasteboard.general.clearContents()
+NSPasteboard.general.setString("what was there", forType: .string)
+// Faster than anybody types: 30 keys in a second.
+type("to ;ad and ", pause: 16_000)
+check(
+  "a keyword becomes its text",
+  waitFor(5) { written() == "to Harbor Street 14 and " } != nil, written())
+type("altr ltr ", pause: 16_000)
+wait(2)
+type("Sam")
+check(
+  "a longer text goes over the clipboard, with the cursor in its place",
+  waitFor(5) { written() == "to Harbor Street 14 and altr Dear Sam,\nbye " } != nil, written())
+check(
+  "the clipboard has its contents back",
+  waitFor(5) { NSPasteboard.general.string(forType: .string) == "what was there" } != nil,
+  NSPasteboard.general.string(forType: .string) ?? "")
+picture("snippets")
+key(45, .maskCommand)
+wait(2)
+_ = callLine()
+type("addre")
+wait(0.3)
+key(Key.enter)
+check(
+  "a snippet from the line goes into the program in front",
+  waitFor(5) { written() == "Harbor Street 14" } != nil, written())
+
+// A password field, in which nothing may be written.
+let dialog = Process()
+let dialogAnswer = Pipe()
+dialog.executableURL = URL(filePath: "/usr/bin/osascript")
+dialog.arguments = [
+  "-e", "display dialog \"Password\" default answer \"\" with hidden answer",
+]
+dialog.standardOutput = dialogAnswer
+try? dialog.run()
+wait(3)
+type(";ad ")
+wait(1)
+picture("password")
+key(Key.enter)
+dialog.waitUntilExit()
+let typed = String(
+  decoding: (try? dialogAnswer.fileHandleForReading.readToEnd()) ?? Data(), as: UTF8.self)
+check("nothing is written into a password field", typed.contains("text returned:;ad"), typed)
+running("com.apple.TextEdit")?.activate()
+_ = waitFor { front() == "TextEdit" }
+wait(1)
+
+// Windows.
+let screen = NSScreen.main?.visibleFrame ?? .zero
+let start = frontWindow().flatMap(frame) ?? .zero
+func arrange(_ name: String) -> CGRect {
+  _ = callLine()
+  type(name)
+  wait(0.3)
+  key(Key.enter)
+  wait(1)
+  return frontWindow().flatMap(frame) ?? .zero
+}
+let left = arrange("left half")
+picture("left-half")
+let right = arrange("right half")
+check(
+  "two halves fill the screen",
+  left.minX == screen.minX && abs(left.width - screen.width / 2) <= 1 && right.minX == left.maxX
+    && right.maxX == screen.maxX && abs(left.height - screen.height) <= 2,
+  "\(left) \(right) \(screen)")
+check("a window goes back", arrange("back where") == start, "\(start)")
+end("com.apple.TextEdit")
+
+// Something that is never found again.
+_ = callLine()
+type("chess")
+_ = waitFor { chosen() == "Chess, Application" }
+key(51, .maskCommand)
+check("a program is hidden", waitFor { !rows().contains("Chess, Application") } != nil, "\(rows())")
+key(Key.escape)
+_ = callLine()
+type("chess")
+wait(0.5)
+check("it stays hidden", !rows().contains("Chess, Application"), "\(rows())")
+key(Key.escape)
 quit()
 
 // Another program has the shortcut.

@@ -113,6 +113,21 @@ package final class LineModel {
     refreshCatalog()
   }
 
+  /// The applications and panes there are, also the hidden ones.
+  package var installed: [Entry] {
+    entries.filter { $0.kind == .application || $0.kind == .setting }
+      .sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
+  }
+
+  /// Takes the chosen application or pane out of the results from now on.
+  package func hide() {
+    guard let selection, rows.indices.contains(selection),
+      case .entry(let entry) = rows[selection], entry.kind == .application || entry.kind == .setting
+    else { return }
+    store.update { $0.hidden.insert(entry.id) }
+    find(keepingFiles: true)
+  }
+
   /// Looks again at what there is. What is known already can be found in the meantime.
   package func refreshCatalog() {
     guard catalogTask == nil else { return }
@@ -153,7 +168,8 @@ package final class LineModel {
   private var candidates: [Entry] {
     let preferences = store.current
     return entries.filter {
-      switch $0.kind {
+      if preferences.hidden.contains($0.id) { return false }
+      return switch $0.kind {
       case .file: preferences.findsFiles
       case .setting: preferences.findsSettings
       case .application, .command, .snippet, .window: true

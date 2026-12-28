@@ -33,12 +33,15 @@ package protocol Keyboard: AnyObject {
   /// Calls `pressed` for every key in other programs, but never in a password field.
   func start(pressed: @escaping @MainActor (KeyPress) -> Void)
   func stop()
-  func insert(_ insertion: Insertion) async
+  /// Does it in the same turn. A key that is typed while this waits would stand in the way of what has to go.
+  func insert(_ insertion: Insertion)
 }
 
 /// The snippets, in the line and while typing.
 @Observable
 package final class Snippets: Extra {
+  private static let beforeWriting = Duration.milliseconds(60)
+
   package private(set) var all: [Snippet]
   package private(set) var isAllowed = false
   package private(set) var hasFailed = false
@@ -48,9 +51,14 @@ package final class Snippets: Extra {
   @ObservationIgnored private let around: Surroundings
   @ObservationIgnored private var typing = Typing()
   @ObservationIgnored private var isListening = false
+  @ObservationIgnored private var waiting: Task<Void, Never>?
+  @ObservationIgnored private let pause: Duration
 
-  package init(around: Surroundings, preferences: PreferencesStore) {
+  package init(
+    around: Surroundings, preferences: PreferencesStore, pause: Duration = .seconds(5)
+  ) {
     self.around = around
+    self.pause = pause
     self.preferences = preferences
     document = Document("snippets.json", in: around.folder)
     all = Array((document.read() ?? []).prefix(Snippet.most))
@@ -82,7 +90,9 @@ package final class Snippets: Extra {
     }
     let expansion = expansion(of: snippet)
     if around.keyboard.isAllowed {
-      await around.keyboard.insert(
+      // The program in front needs a moment to get the keyboard back from the line.
+      try? await Task.sleep(for: Self.beforeWriting)
+      around.keyboard.insert(
         Insertion(text: expansion.text, erasing: 0, back: expansion.behindCursor))
     } else {
       _ = around.clipboard.write(expansion.text)
@@ -92,8 +102,16 @@ package final class Snippets: Extra {
   /// Follows the preferences and the permission.
   package func update() {
     isAllowed = around.keyboard.isAllowed
-    let isWanted =
-      preferences.current.expandsSnippets && isAllowed && all.contains { !$0.keyword.isEmpty }
+    let isUseful = preferences.current.expandsSnippets && all.contains { !$0.keyword.isEmpty }
+    let isWanted = isUseful && isAllowed
+    waiting?.cancel()
+    // macOS does not tell when the permission is given.
+    waiting =
+      isUseful && !isAllowed
+      ? Task { [weak self, pause] in
+        try? await Task.sleep(for: pause)
+        if !Task.isCancelled { self?.update() }
+      } : nil
     if isWanted, !isListening {
       around.keyboard.start { [weak self] in self?.press($0) }
     } else if !isWanted, isListening {
@@ -114,7 +132,7 @@ package final class Snippets: Extra {
       let insertion = Insertion(
         text: expansion.text + match.ending, erasing: match.length,
         back: back == 0 ? 0 : back + match.ending.count)
-      Task { await around.keyboard.insert(insertion) }
+      around.keyboard.insert(insertion)
     }
   }
 

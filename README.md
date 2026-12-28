@@ -2,7 +2,7 @@
 
 # openthat
 
-Opens applications, settings and files and calculates from one line, for macOS.
+Opens applications, settings and files from one line, calculates, keeps a clipboard history and snippets, and arranges windows, for macOS.
 
 Not released yet.
 
@@ -10,7 +10,7 @@ Not released yet.
 
 Needs macOS 15 or newer. Open the disk image and drag openthat to Applications. To update, quit openthat first and do the same.
 
-The application is not signed with an Apple certificate. When the disk image was downloaded with a browser, macOS refuses the first start: open System Settings, Privacy & Security, and click Open Anyway.
+The application is not signed with an Apple certificate. When the disk image was downloaded with a browser, macOS refuses the first start: open System Settings, Privacy & Security, and click Open Anyway. For the same reason macOS takes an update for another program: when you gave openthat Accessibility, remove it from that list with the minus button after an update, and allow it again.
 
 ## Usage
 
@@ -43,6 +43,7 @@ A calculation has its answer in the line, and return copies it:
 | ↑ ↓ or ⇥ | Choose |
 | ↩ | Open, or copy the answer |
 | ⌘↩ | Show in the Finder |
+| ⌘⌫ | Never find this application or pane again |
 | ⌘C | Copy the answer |
 | ⌘, | Settings |
 | Escape or ⌥Space | Close |
@@ -53,7 +54,7 @@ It is off until you switch it on in Settings, Clipboard. Then type `clipboard` i
 
 What a password manager marks as secret is never kept, and neither is anything copied while a known password manager or a program that you left out was in front. Copies are kept for 30 days unless you choose otherwise, at most 1,000 of them and 500 MB, in files that only your user can read and that Time Machine leaves out. A copy larger than 20 MB is not kept.
 
-macOS asks whether openthat may read copies of other programs. Without that there is no history. Pasting needs Accessibility, which macOS asks for when you click Allow pasting. Until then return copies.
+macOS can keep a program from reading what others copied, in System Settings, Privacy & Security. Settings, Clipboard says so when that is the case, and then there is no history. Pasting needs Accessibility, which macOS asks for when you click Allow pasting. Until then return copies.
 
 ### Snippets
 
@@ -74,6 +75,8 @@ Keys are never recorded: openthat remembers the last characters up to the length
 `left half`, `top right quarter`, `middle third`, `whole screen`, `next screen` and the like in the line put the window in front there. `back where it was` returns it to the place it had before the first of them. Settings, Windows has a shortcut for each, and `Use common ones` sets ⌃⌥ with an arrow and so on. This needs Accessibility, and macOS asks for it the first time. A window that fills its screen by itself stays there, and some programs do not take every size.
 
 ## Configuration
+
+Settings, Results has every application and pane with a switch, those of macOS such as Stocks too. What is off is never found. ⌘⌫ in the line switches one off.
 
 Type `openthat settings`, or press ⌘, in the line. There is another shortcut to choose, opening at login, the mark in the menu bar, and whether files and System Settings are searched. When another program or macOS has the shortcut, the settings say so.
 

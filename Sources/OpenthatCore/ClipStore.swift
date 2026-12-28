@@ -84,7 +84,7 @@ package actor ClipStore {
     var bytes = 0
     var kept: [Clip] = []
     for clip in next.prefix(mostClips) {
-      bytes += clip.bytes
+      bytes += min(max(clip.bytes, 0), Copied.mostBytes)
       guard bytes <= Self.mostBytes else { break }
       kept.append(clip)
     }

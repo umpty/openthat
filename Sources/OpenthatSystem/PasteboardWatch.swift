@@ -95,11 +95,7 @@ package final class PasteboardWatch: ClipboardWatch {
     guard ClipRules.allows(types: types, sources: sources, leftOut: leftOut) else { return nil }
     let found = read(types: Set(types))
     // Another copy came in between, so the marks can be those of the other one. The next look has the new one.
-    guard pasteboard.changeCount == count else {
-      seen = count
-      return nil
-    }
-    return found
+    return pasteboard.changeCount == count ? found : nil
   }
 
   private var items: [NSPasteboardItem] { pasteboard.pasteboardItems ?? [] }
@@ -190,6 +186,6 @@ package final class SystemPaster: Paster {
 package enum Programs {
   package static func name(_ identifier: String) -> String? {
     NSWorkspace.shared.urlForApplication(withBundleIdentifier: identifier)
-      .flatMap(SystemCatalog.application)?.title
+      .flatMap { SystemCatalog.application(at: $0) }?.title
   }
 }
