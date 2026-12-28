@@ -114,6 +114,11 @@ package final class History {
 
   package func contents(of clip: Clip) async -> Copied? { await store.contents(of: clip.id) }
 
+  package func use(_ clip: Clip) {
+    let date = around.now()
+    change { try await $0.use(clip.id, at: date) }
+  }
+
   package func remove(_ clip: Clip) { change { try await $0.remove(clip.id) } }
 
   package func removeAll() { change { try await $0.removeAll() } }

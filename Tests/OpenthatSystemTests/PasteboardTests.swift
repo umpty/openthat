@@ -84,12 +84,12 @@ struct PasteboardTests {
   @Test func drops_what_was_read_when_another_copy_came_in_between() {
     let desk = Desk()
     _ = desk.watch.look(leavingOut: [])
-    desk.watch.afterReading = { desk.put("another", marks: ["org.nspasteboard.ConcealedType"]) }
+    desk.watch.afterReading = { desk.put("another") }
     desk.put("first")
     #expect(desk.watch.look(leavingOut: []) == nil)
     desk.watch.afterReading = {}
-    // The marks of the other one are the ones that count, and the other one is seen at the next look.
-    #expect(desk.watch.look(leavingOut: []) == nil)
+    // The other one is seen at the next look, with its own marks.
+    #expect(desk.watch.look(leavingOut: [])?.text == "another")
     desk.put("third")
     #expect(desk.watch.look(leavingOut: [])?.text == "third")
   }
@@ -124,10 +124,15 @@ struct PasteboardTests {
         forms: [.files: Data("file:///tmp/a%20b.txt\nfile:///tmp/c.txt".utf8)], source: desk.front),
       Copied(forms: [.picture: png], source: desk.front),
     ]
-    for copied in copies {
-      #expect(paster.copy(copied))
-      #expect(desk.watch.look(leavingOut: []) == copied)
-    }
+    #expect(paster.copy(copies[0]))
+    #expect(desk.pasteboard.string(forType: .string) == "a")
+    #expect(desk.pasteboard.data(forType: .rtf) == Data("{\\rtf1 a}".utf8))
+    #expect(desk.pasteboard.data(forType: .html) == Data("<b>a</b>".utf8))
+    #expect(paster.copy(copies[1]))
+    let names = (desk.pasteboard.pasteboardItems ?? []).compactMap { $0.string(forType: .fileURL) }
+    #expect(names == ["file:///tmp/a%20b.txt", "file:///tmp/c.txt"])
+    #expect(paster.copy(copies[2]))
+    #expect(desk.pasteboard.data(forType: .png) == png)
   }
 
   private func tiff() throws -> Data {
@@ -146,6 +151,16 @@ struct PasteboardTests {
     let found = try #require(desk.watch.look(leavingOut: []))
     #expect(found.forms[.picture]?.starts(with: [0x89, 0x50, 0x4E, 0x47]) == true)
     #expect(try #require(found.size).width >= 4)
+  }
+
+  /// A copy that is pasted is put on the clipboard by this program, and that must not make it a new copy: one that was
+  /// deleted a moment after it was pasted would come back.
+  @Test func a_copy_that_is_pasted_is_no_new_copy() {
+    let desk = Desk()
+    _ = desk.watch.look(leavingOut: [])
+    let paster = SystemPaster(pasteboard: desk.pasteboard)
+    #expect(paster.copy(Copied(forms: [.text: Data("pasted".utf8)], source: desk.front)))
+    #expect(desk.watch.look(leavingOut: []) == nil)
   }
 
   @Test func an_answer_of_the_calculator_is_no_copy_of_the_user() {

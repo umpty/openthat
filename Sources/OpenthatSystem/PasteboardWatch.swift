@@ -9,6 +9,7 @@ package final class PasteboardWatch: ClipboardWatch {
   /// While nobody touches the Mac nothing is copied by hand.
   private static let slow = Duration.seconds(1)
   private static let quiet: TimeInterval = 20
+  private static let settling = Duration.milliseconds(120)
   private static let mostFiles = 1000
 
   private let pasteboard: NSPasteboard
@@ -71,6 +72,8 @@ package final class PasteboardWatch: ClipboardWatch {
         let pause = min(idle, click) > Self.quiet ? Self.slow : Self.quick
         try? await Task.sleep(for: pause, tolerance: pause / 4)
         guard !Task.isCancelled, let self else { return }
+        // A program that marks a secret does that a moment after the text.
+        if pasteboard.changeCount != seen { try? await Task.sleep(for: Self.settling) }
         if let found = look(leavingOut: leavingOut()) { copied(found) }
         if let late = late() { withdrawn(late) }
       }
@@ -209,6 +212,8 @@ package final class SystemPaster: Paster {
         return item
       }
     }
+    // The mark keeps it out of the history, where it is already: a copy that is deleted must not come back.
+    items.first?.setData(Data(), forType: .init(ClipRules.own))
     pasteboard.clearContents()
     return pasteboard.writeObjects(items)
   }
