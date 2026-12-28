@@ -52,26 +52,53 @@ package final class SystemKeyboard: Keyboard {
     observer = nil
   }
 
+  /// Where an accent that is typed with two keys has got to, which only this program can know: the system gives each
+  /// of the two keys to the program in front as a key of its own.
+  private static var accent: UInt32 = 0
+  /// The layout that the keys are read with.
+  static var layout: () -> KeyboardMap? = { KeyboardMap.current }
+
   /// What a key means for snippets. Nothing for our own.
   package static func press(_ event: NSEvent) -> KeyPress? {
     if event.cgEvent?.getIntegerValueField(.eventSourceUserData) == mark { return nil }
     guard event.type == .keyDown, !IsSecureEventInputEnabled(),
       event.modifierFlags.isDisjoint(with: [.command, .control])
-    else { return .other }
+    else {
+      accent = 0
+      return .other
+    }
     if event.keyCode == kVK_Delete {
+      accent = 0
       return event.modifierFlags.contains(.option) ? .other : .erase
     }
-    guard let text = event.characters, !text.isEmpty,
-      // The arrows and the function keys have characters of their own, and return ends what was typed.
-      text.unicodeScalars.allSatisfy({
-        $0.value >= 32 && $0.value != 127 && !(0xF700...0xF8FF).contains($0.value)
-      })
-    else { return .other }
+    // Only an accent that waits, or the key that ends it, needs more than what the system says.
+    if accent != 0 || event.characters?.isEmpty == true {
+      switch layout()?.compose(event.keyCode, flags: event.modifierFlags, state: &accent) {
+      case .waiting?: return nil
+      case .text(let text)? where Self.isPrintable(text): return .text(text)
+      default: break
+      }
+    }
+    guard let text = event.characters, !text.isEmpty, isPrintable(text) else { return .other }
     return .text(text)
   }
 
+  /// The arrows and the function keys have characters of their own, and return ends what was typed.
+  private static func isPrintable(_ text: String) -> Bool {
+    text.unicodeScalars.allSatisfy {
+      $0.value >= 32 && $0.value != 127 && !(0xF700...0xF8FF).contains($0.value)
+    }
+  }
+
+  /// Whether the field that has the keyboard is for a password. A test says it.
+  package var isInPasswordField: () -> Bool = { SystemKeyboard.focusIsPassword }
+  /// Presses a key. A test has no program in front to press it in.
+  package var poster: (Int, CGEventFlags, String?) -> Void = {
+    SystemKeyboard.post($0, $1, text: $2)
+  }
+
   /// A field for a password says so, also when its program forgot to protect the keyboard.
-  private var isInPasswordField: Bool {
+  private static var focusIsPassword: Bool {
     if IsSecureEventInputEnabled() { return true }
     guard let program = NSWorkspace.shared.frontmostApplication?.processIdentifier else {
       return false
@@ -94,7 +121,7 @@ package final class SystemKeyboard: Keyboard {
     return kind as? String == kAXSecureTextFieldSubrole
   }
 
-  private func post(_ code: Int, _ flags: CGEventFlags = [], text: String? = nil) {
+  private static func post(_ code: Int, _ flags: CGEventFlags = [], text: String? = nil) {
     let source = CGEventSource(stateID: .privateState)
     source?.userData = Self.mark
     for isDown in [true, false] {
@@ -111,14 +138,14 @@ package final class SystemKeyboard: Keyboard {
   }
 
   package func insert(_ insertion: Insertion) {
-    guard !isInPasswordField else { return }
-    for _ in 0..<insertion.erasing { post(kVK_Delete) }
+    guard !isInPasswordField() else { return }
+    for _ in 0..<insertion.erasing { poster(kVK_Delete, [], nil) }
     if insertion.text.count <= Self.mostTyped, !insertion.text.contains(where: \.isNewline) {
-      for part in Self.parts(insertion.text) { post(0, text: part) }
+      for part in Self.parts(insertion.text) { poster(0, [], part) }
     } else {
       paste(insertion.text)
     }
-    for _ in 0..<insertion.back { post(kVK_LeftArrow) }
+    for _ in 0..<insertion.back { poster(kVK_LeftArrow, [], nil) }
   }
 
   /// Pieces that fit into one key, without cutting a character.
@@ -143,7 +170,7 @@ package final class SystemKeyboard: Keyboard {
     item.setData(Data(), forType: .init("org.nspasteboard.TransientType"))
     pasteboard.writeObjects([item])
     let count = pasteboard.changeCount
-    post(Int(KeyboardMap.current.keyCode(for: "v") ?? UInt16(kVK_ANSI_V)), .maskCommand)
+    poster(Int(KeyboardMap.current.keyCode(for: "v") ?? UInt16(kVK_ANSI_V)), .maskCommand, nil)
     guard let before else { return }
     Task {
       try? await Task.sleep(for: Self.beforeRestoring)

@@ -74,6 +74,47 @@ struct ClipTests {
     #expect(await ClipStore(folder: folder).clips.isEmpty)
   }
 
+  @Test func a_copy_that_turns_out_to_be_a_secret_is_gone_from_the_disk() async throws {
+    let scratch = try Scratch()
+    let folder = scratch.folder.appending(path: "clipboard")
+    let store = ClipStore(folder: folder)
+    let secret = Copied(forms: [
+      .text: Data("late secret".utf8), .rich: Data("{\\rtf1 late secret}".utf8),
+    ])
+    try await store.add(copied("fine"), at: now)
+    try await store.add(secret, at: now)
+    try await store.remove(copy: Copied(forms: [.text: Data("late secret".utf8)]))
+    #expect(try !contains(folder, "late secret") && contains(folder, "fine"))
+    #expect(try await store.clips.count == 1 && files(folder).count == 1)
+  }
+
+  /// A copy that is deleted is gone from the disk a moment later, whatever came before it, in any order.
+  @Test func deleting_never_leaves_its_text_behind() async throws {
+    let scratch = try Scratch()
+    let folder = scratch.folder.appending(path: "clipboard")
+    let store = ClipStore(folder: folder, mostClips: 12)
+    var random = SystemRandomNumberGenerator()
+    let texts = (0..<30).map { "secret number \($0) of the day" }
+    for round in 0..<600 {
+      let text = texts[Int.random(in: 0..<texts.count, using: &random)]
+      switch Int.random(in: 0..<4, using: &random) {
+      case 0, 1:
+        try await store.add(copied(text), at: now.addingTimeInterval(Double(round)))
+      case 2:
+        let both = Copied(forms: [.text: Data(text.utf8), .rich: Data("{\\rtf1 \(text)}".utf8)])
+        try await store.add(both, at: now.addingTimeInterval(Double(round)))
+      default:
+        guard let clip = await store.clips.randomElement(using: &random) else { continue }
+        let gone = texts.first { clip.title == $0 } ?? clip.title
+        try await store.remove(clip.id)
+        let alive = await store.clips.map(\.title)
+        #expect(try !contains(folder, gone) || alive.contains(gone), "\(gone) after round \(round)")
+      }
+    }
+    for clip in await store.clips { try await store.remove(clip.id) }
+    for text in texts { #expect(try !contains(folder, text), "\(text) at the end") }
+  }
+
   @Test func old_and_stray_things_go() async throws {
     let scratch = try Scratch()
     let store = ClipStore(folder: scratch.folder)

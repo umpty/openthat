@@ -11,8 +11,16 @@ struct Figure: Equatable {
     near = NSDecimalNumber(decimal: value).doubleValue
   }
 
+  init(exact: Decimal?, near: Double) {
+    self.exact = exact
+    self.near = near
+  }
+
   init?(_ value: Double) {
-    guard value.isFinite else { return nil }
+    // A number that small has lost most of its figures.
+    guard value.isFinite, value == 0 || value.magnitude >= Double.leastNormalMagnitude else {
+      return nil
+    }
     exact = nil
     near = value
   }
@@ -35,20 +43,48 @@ struct Figure: Equatable {
     exact ?? Decimal(string: near.description, locale: Self.plain)
   }
 
-  private func combine(
-    _ other: Figure, _ exactly: (Decimal, Decimal) -> Decimal, _ nearly: (Double, Double) -> Double
-  ) -> Figure? {
-    if let exact, let other = other.exact {
-      let result = exactly(exact, other)
-      if !result.isNaN { return Figure(result) }
-    }
-    return Figure(nearly(near, other.near))
+  /// Whether the exact result and the one in `Double` are the same number, apart from rounding.
+  /// The exponent of a `Decimal` has 8 bits and turns around instead of becoming undefined.
+  private static func agree(_ exact: Decimal, _ near: Double, scale: Double = 0) -> Bool {
+    guard !exact.isNaN, near.isFinite else { return false }
+    let value = NSDecimalNumber(decimal: exact).doubleValue
+    let room = 1e-12 * max(value.magnitude, near.magnitude, scale)
+    return (value - near).magnitude <= room
   }
 
-  func adding(_ other: Figure) -> Figure? { combine(other, +, +) }
-  func subtracting(_ other: Figure) -> Figure? { combine(other, -, -) }
-  func multiplied(by other: Figure) -> Figure? { combine(other, *, *) }
-  func divided(by other: Figure) -> Figure? { other.isZero ? nil : combine(other, /, /) }
+  /// The division of a `Decimal` keeps as few as nine figures when the divisor has many, so the result is checked.
+  private static func quotient(_ left: Decimal, _ right: Decimal) -> Decimal {
+    let result = left / right
+    guard !result.isNaN else { return result }
+    let rest = left - result * right
+    return rest.magnitude <= left.magnitude * 1e-30 ? result : .nan
+  }
+
+  private static func approximately(_ value: Decimal) -> Double {
+    NSDecimalNumber(decimal: value).doubleValue.magnitude
+  }
+
+  private func combine(
+    _ other: Figure, scale: Bool = false, underflows: Bool = false,
+    _ exactly: (Decimal, Decimal) -> Decimal, _ nearly: (Double, Double) -> Double
+  ) -> Figure? {
+    let approximate = nearly(near, other.near)
+    // Something that is not nothing has no answer when it is too small for a `Double`.
+    if underflows, approximate == 0, near != 0, other.near != 0 { return nil }
+    if let exact, let other = other.exact {
+      let result = exactly(exact, other)
+      let spread = scale ? near.magnitude + Self.approximately(other) : 0
+      if Self.agree(result, approximate, scale: spread) { return Figure(result) }
+    }
+    return Figure(approximate)
+  }
+
+  func adding(_ other: Figure) -> Figure? { combine(other, scale: true, +, +) }
+  func subtracting(_ other: Figure) -> Figure? { combine(other, scale: true, -, -) }
+  func multiplied(by other: Figure) -> Figure? { combine(other, underflows: true, *, *) }
+  func divided(by other: Figure) -> Figure? {
+    other.isZero ? nil : combine(other, underflows: true, Self.quotient, /)
+  }
   var negative: Figure? { Figure(0).subtracting(self) }
 
   /// The rest has the sign of the divisor, as in a clock.
@@ -63,6 +99,8 @@ struct Figure: Equatable {
   }
 
   func raised(to other: Figure) -> Figure? {
+    let approximate = pow(near, other.near)
+    if approximate == 0, near != 0, other.near.isFinite { return nil }
     if let exact, let count = other.whole, count.magnitude <= 1000 {
       var result = Decimal(1)
       for _ in 0..<count.magnitude {
@@ -70,11 +108,11 @@ struct Figure: Equatable {
         if result.isNaN { break }
       }
       if !result.isNaN {
-        guard count < 0 else { return Figure(result) }
-        return result.isZero ? nil : Figure(1 / result)
+        let power = count < 0 ? (result.isZero ? nil : Self.quotient(1, result)) : result
+        if let power, Self.agree(power, approximate) { return Figure(power) }
       }
     }
-    return Figure(pow(near, other.near))
+    return Figure(approximate)
   }
 
   var factorial: Figure? {
@@ -118,16 +156,17 @@ struct Notation {
 
   /// The number with groups for reading, and without them for another program.
   func write(_ figure: Figure, places: Int? = nil) -> (shown: String, plain: String)? {
-    guard var value = figure.decimal else { return nil }
+    guard var value = figure.decimal else { return scientific(figure.near) }
     if let places {
       value = value.rounded(.plain, places: places)
     } else if figure.exact == nil || -value.exponent > Self.mostExactPlaces {
       value = value.rounded(.plain, places: Self.mostFigures - 1 - value.order)
     }
     if value.exponent > 0 && value.order >= Self.widest || value.order < -9 && !value.isZero {
-      let order = value.order
-      let digits = value.rounded(.plain, places: Self.mostFigures - 1 - order).significand
-        .description.trimmedZeros
+      let rounded = value.rounded(.plain, places: Self.mostFigures - 1 - value.order)
+      // Rounding can carry into a new figure in front.
+      let order = rounded.order
+      let digits = rounded.significand.description.trimmedZeros
       let fraction = digits.dropFirst()
       let text =
         (value.sign == .minus ? "-" : "") + digits.prefix(1)
@@ -152,6 +191,20 @@ struct Notation {
       grouped.append(digit)
     }
     return (sign + grouped + end, sign + whole + end)
+  }
+
+  /// A number that only a `Double` can hold, with the figures that it has for sure.
+  private func scientific(_ value: Double) -> (shown: String, plain: String)? {
+    guard value.isFinite else { return nil }
+    let parts = value.magnitude.description.split(separator: "e")
+    guard parts.count == 2, let order = Int(parts[1]),
+      let mantissa = Decimal(string: String(parts[0]), locale: Figure.plain)
+    else { return nil }
+    let rounded = mantissa.rounded(.plain, places: Self.mostFigures - 1).description
+    let digits = rounded.contains(".") ? rounded.trimmingSuffix("0") : rounded[...]
+    let plain = digits.trimmingSuffix(".")
+    let text = (value < 0 ? "-" : "") + plain
+    return (text.replacing(".", with: String(point)) + "e\(order)", text + "e\(order)")
   }
 
   /// Reads figures with separators. A single one is the decimal point, unless it can only be a group here.
@@ -181,6 +234,14 @@ struct Notation {
     return Decimal(
       string: (whole.isEmpty ? "0" : whole) + "." + (parts.count > 1 ? parts[1] + "0" : "0"),
       locale: Figure.plain)
+  }
+}
+
+extension StringProtocol {
+  fileprivate func trimmingSuffix(_ suffix: Character) -> SubSequence {
+    var result = self[...]
+    while result.last == suffix { result = result.dropLast() }
+    return result
   }
 }
 

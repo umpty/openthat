@@ -59,6 +59,12 @@ package actor ClipStore {
 
   package func remove(_ id: UUID) throws { try keep(clips.filter { $0.id != id }) }
 
+  /// A copy that turned out to be a secret, in whatever form it was kept.
+  package func remove(copy: Copied) throws {
+    guard let probe = copy.clip(at: Date()) else { return }
+    try keep(clips.filter { !($0.digest == probe.digest && $0.kind == probe.kind) })
+  }
+
   package func removeAll() throws { try keep([]) }
 
   /// Takes out what is too old, too much or no longer there.

@@ -39,6 +39,14 @@ final class Drawer {
 }
 
 struct ClipTests {
+  @Test func takes_back_a_copy_that_gets_a_mark_for_a_secret_afterwards() async {
+    let drawer = await Drawer([copy("keep"), copy("hunter2")])
+    #expect(drawer.titles == ["hunter2", "keep"])
+    drawer.mac.withdrawn?(copy("hunter2"))
+    await drawer.done()
+    #expect(drawer.titles == ["keep"])
+  }
+
   @Test func finds_what_was_copied_by_any_word() async {
     let drawer = await Drawer([
       copy("Dock 4, gate opens at 07:30"), copy("https://example.org/tide-table"),

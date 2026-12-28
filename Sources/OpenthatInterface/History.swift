@@ -11,8 +11,11 @@ package enum ClipboardAccess: Sendable {
 
 package protocol ClipboardWatch: AnyObject {
   var access: ClipboardAccess { get }
-  /// Calls `copied` for everything that may be kept, until it is stopped.
-  func start(leavingOut: @escaping () -> Set<String>, copied: @escaping (Copied) -> Void)
+  /// Calls `copied` for everything that may be kept, until it is stopped, and `withdrawn` for a copy that got a mark
+  /// for a secret after it was handed over.
+  func start(
+    leavingOut: @escaping () -> Set<String>, copied: @escaping (Copied) -> Void,
+    withdrawn: @escaping (Copied) -> Void)
   func stop()
   /// Reads once, so that macOS asks for its permission.
   func ask()
@@ -82,7 +85,8 @@ package final class History {
           guard let self else { return }
           let date = around.now()
           change { try await $0.add(copied, at: date) }
-        })
+        },
+        withdrawn: { [weak self] copied in self?.change { try await $0.remove(copy: copied) } })
     } else if !isWanted, isWatching {
       around.watch.stop()
     }

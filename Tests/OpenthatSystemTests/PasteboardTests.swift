@@ -49,6 +49,67 @@ struct PasteboardTests {
     #expect(desk.watch.look(leavingOut: ["com.example.bank"])?.text == "fine")
   }
 
+  @Test func takes_a_copy_back_when_its_mark_comes_after_the_text() throws {
+    let desk = Desk()
+    _ = desk.watch.look(leavingOut: [])
+    desk.put("hunter2")
+    #expect(desk.watch.look(leavingOut: [])?.text == "hunter2")
+    #expect(desk.watch.late() == nil)
+    desk.pasteboard.setData(Data(), forType: .init(try #require(ClipRules.markers.first)))
+    #expect(desk.watch.look(leavingOut: []) == nil)
+    #expect(desk.watch.late()?.text == "hunter2")
+    #expect(desk.watch.late() == nil)
+  }
+
+  @Test func does_not_take_back_what_came_after_it() {
+    let desk = Desk()
+    _ = desk.watch.look(leavingOut: [])
+    desk.put("first")
+    _ = desk.watch.look(leavingOut: [])
+    desk.put("second", marks: ["org.nspasteboard.ConcealedType"])
+    #expect(desk.watch.look(leavingOut: []) == nil)
+    #expect(desk.watch.late() == nil)
+  }
+
+  @Test func reads_the_marks_again_after_the_contents() throws {
+    let desk = Desk()
+    _ = desk.watch.look(leavingOut: [])
+    let marker = try #require(ClipRules.markers.first)
+    // The program writes its text, and the mark a moment after it was read.
+    desk.watch.afterReading = { desk.pasteboard.setData(Data(), forType: .init(marker)) }
+    desk.put("hunter2")
+    #expect(desk.watch.look(leavingOut: []) == nil)
+  }
+
+  @Test func drops_what_was_read_when_another_copy_came_in_between() {
+    let desk = Desk()
+    _ = desk.watch.look(leavingOut: [])
+    desk.watch.afterReading = { desk.put("another", marks: ["org.nspasteboard.ConcealedType"]) }
+    desk.put("first")
+    #expect(desk.watch.look(leavingOut: []) == nil)
+    desk.watch.afterReading = {}
+    // The marks of the other one are the ones that count, and the other one is seen at the next look.
+    #expect(desk.watch.look(leavingOut: []) == nil)
+    desk.put("third")
+    #expect(desk.watch.look(leavingOut: [])?.text == "third")
+  }
+
+  @Test func lets_go_of_a_large_copy_at_once() {
+    let desk = Desk()
+    _ = desk.watch.look(leavingOut: [])
+    func put() {
+      desk.put(String(repeating: "x", count: 150_000_000))
+      let page = String(repeating: "y", count: 40_000_000)
+      desk.pasteboard.setString(page, forType: .html)
+    }
+    put()
+    let before = Footprint.now
+    #expect(desk.watch.look(leavingOut: []) == nil)
+    let after = Footprint.now
+    // The system keeps the one form that was fetched until the next copy, and this program no other.
+    #expect(after - before < 200_000_000, "\(before / 1_000_000) MB, then \(after / 1_000_000) MB")
+  }
+
   @Test func every_form_survives_the_way_back() throws {
     let desk = Desk()
     let paster = SystemPaster(pasteboard: desk.pasteboard)
@@ -98,7 +159,8 @@ struct PasteboardTests {
     let desk = Desk()
     desk.put("before")
     var found: [String] = []
-    desk.watch.start(leavingOut: { [] }, copied: { found.append($0.text ?? "") })
+    desk.watch.start(
+      leavingOut: { [] }, copied: { found.append($0.text ?? "") }, withdrawn: { _ in })
     desk.put("during")
     let end = Date(timeIntervalSinceNow: 60)
     while found.isEmpty, Date.now < end { try await Task.sleep(for: .milliseconds(20)) }
@@ -107,5 +169,20 @@ struct PasteboardTests {
     desk.put("after")
     try await Task.sleep(for: .seconds(2))
     #expect(found == ["during"])
+  }
+}
+
+enum Footprint {
+  static var now: Int {
+    var info = task_vm_info_data_t()
+    var count = mach_msg_type_number_t(
+      MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<integer_t>.size)
+    // SAFETY: the structure is the one that the flavour asks for, and the count is its size.
+    let status = withUnsafeMutablePointer(to: &info) {
+      unsafe $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
+        unsafe task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count)
+      }
+    }
+    return status == KERN_SUCCESS ? Int(info.phys_footprint) : 0
   }
 }

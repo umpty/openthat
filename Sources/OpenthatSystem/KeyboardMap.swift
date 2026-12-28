@@ -1,3 +1,4 @@
+package import AppKit
 import Carbon.HIToolbox
 import Foundation
 package import OpenthatCore
@@ -39,6 +40,41 @@ package struct KeyboardMap: KeyboardLayout {
       }
     }
     return layouts.first.flatMap { Self.translate(keyCode, with: $0) }
+  }
+
+  /// What a key makes of the text, when the layout has accents that are typed with two keys.
+  package enum Composed: Equatable {
+    case text(String)
+    /// An accent that waits for the next key.
+    case waiting
+    case unknown
+  }
+
+  package func compose(_ keyCode: UInt16, flags: NSEvent.ModifierFlags, state: inout UInt32)
+    -> Composed
+  {
+    guard let layout = layouts.first else { return .unknown }
+    var modifiers: UInt32 = 0
+    if flags.contains(.shift) { modifiers |= UInt32(shiftKey >> 8) }
+    if flags.contains(.option) { modifiers |= UInt32(optionKey >> 8) }
+    if flags.contains(.capsLock) { modifiers |= UInt32(alphaLock >> 8) }
+    // SAFETY: the pointer to the layout and the buffers are only used during the call, with their real lengths.
+    return unsafe layout.withUnsafeBytes { bytes in
+      guard let table = unsafe bytes.bindMemory(to: UCKeyboardLayout.self).baseAddress else {
+        return .unknown
+      }
+      var length = 0
+      var characters = [UniChar](repeating: 0, count: 8)
+      let status = unsafe UCKeyTranslate(
+        table, keyCode, UInt16(kUCKeyActionDown), modifiers, UInt32(LMGetKbdType()), 0, &state,
+        characters.count, &length, &characters)
+      guard status == noErr else {
+        state = 0
+        return .unknown
+      }
+      if length == 0 { return state == 0 ? .unknown : .waiting }
+      return .text(String(decoding: characters.prefix(length), as: UTF16.self))
+    }
   }
 
   private static func translate(_ keyCode: UInt16, with layout: Data) -> String? {

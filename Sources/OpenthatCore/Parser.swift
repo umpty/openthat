@@ -10,10 +10,21 @@ struct Parser {
   static let functions: [String: @Sendable (Double) -> Double] = [
     "sqrt": { $0.squareRoot() }, "cbrt": { cbrt($0) }, "ln": { log($0) }, "log": { log10($0) },
     "log2": { log2($0) }, "exp": { exp($0) }, "abs": { abs($0) }, "round": { $0.rounded() },
-    "floor": { $0.rounded(.down) }, "ceil": { $0.rounded(.up) }, "sin": { clean(sin($0)) },
-    "cos": { clean(cos($0)) }, "tan": { abs(cos($0)) < 1e-15 ? .nan : clean(tan($0)) },
+    "floor": { $0.rounded(.down) }, "ceil": { $0.rounded(.up) }, "sin": { sin($0) },
+    "cos": { cos($0) }, "tan": { tan($0) },
     "asin": { asin($0) }, "acos": { acos($0) }, "atan": { atan($0) },
   ]
+  /// These keep every figure of a number that a `Double` could not hold.
+  private static func exactly(_ name: String, _ value: Decimal) -> Figure? {
+    switch name {
+    case "abs": Figure(value.magnitude)
+    case "round": Figure(value.rounded(.plain))
+    case "floor": Figure(value.rounded(.down))
+    case "ceil": Figure(value.rounded(.up))
+    default: nil
+    }
+  }
+
   private static let turning: Set<String> = ["sin", "cos", "tan"]
   private static let constants: [String: String] = [
     "pi": "3.14159265358979323846264338327950288420",
@@ -22,8 +33,38 @@ struct Parser {
   ]
   private static let deepest = 40
 
-  /// Half a turn is not exactly pi, which would leave a tiny rest.
-  private static func clean(_ value: Double) -> Double { abs(value) < 1e-15 ? 0 : value }
+  private static let halfPi = (Figure(text: constants["pi"] ?? "")?.exact ?? 0) / 2
+  /// What stays of an angle that is a whole number of quarter turns, as far as pi is known.
+  private static let certain: Decimal = Decimal(sign: .plus, exponent: -30, significand: 1)
+
+  /// Sine, cosine and tangent, with the angle taken back to the quarter turn that is nearest, so that `sin(pi)` is
+  /// nothing and `tan(pi/2)` is nothing at all. An angle that is only known in `Double` has no sure answer near one.
+  private static func turn(_ name: String, _ angle: Figure) -> Figure? {
+    guard let exact = angle.exact, exact.magnitude >= 1, exact.magnitude < 1e12, halfPi > 0 else {
+      guard let function = functions[name] else { return nil }
+      let value = function(angle.near)
+      return angle.near.magnitude > 1 && value.magnitude < 1e-8 ? nil : Figure(value)
+    }
+    let count = (exact / halfPi).rounded(.plain)
+    let rest = exact - count * halfPi
+    let isWhole = rest.magnitude < certain
+    let small = isWhole ? 0 : NSDecimalNumber(decimal: rest).doubleValue
+    let quarter = Int(
+      NSDecimalNumber(decimal: count).doubleValue.truncatingRemainder(dividingBy: 4))
+    let place = (quarter + 4) % 4
+    let value: Double
+    switch (name, place % 2 == 0) {
+    case ("sin", true): value = (place == 0 ? 1 : -1) * sin(small)
+    case ("sin", false): value = (place == 1 ? 1 : -1) * cos(small)
+    case ("cos", true): value = (place == 0 ? 1 : -1) * cos(small)
+    case ("cos", false): value = (place == 3 ? 1 : -1) * sin(small)
+    case (_, true): value = tan(small)
+    default:
+      guard small != 0 else { return nil }
+      value = -1 / tan(small)
+    }
+    return Figure(value)
+  }
 
   private let tokens: [Token]
   private let money: (String) -> Unit?
@@ -245,12 +286,12 @@ struct Parser {
       if case .unit(let unit) = next, unit.dimension == last.dimension, unit.factor < last.factor {
         index += 1
         last = unit
-        part = Quantity(figure: Figure(number), unit: unit)
+        part = Quantity(figure: number, unit: unit)
       } else if next == nil || next?.isWish == true, let smaller = Self.smaller[last.symbol],
         let unit = Units.named(smaller)
       {
         last = unit
-        part = Quantity(figure: Figure(number), unit: unit)
+        part = Quantity(figure: number, unit: unit)
       } else {
         return nil
       }
@@ -279,23 +320,31 @@ struct Parser {
     guard let token = next else { return nil }
     index += 1
     switch token {
-    case .number(let number): return Quantity(figure: Figure(number))
+    case .number(let number): return Quantity(figure: number)
     case .sign("("):
-      guard let inside = sum(), take(")") || index == tokens.count else { return nil }
-      return inside.quantity
+      index -= 1
+      return bracket()?.quantity
     case .sign("√"):
       calculated()
-      guard let term = factor() else { return nil }
+      guard let term = next == .sign("(") ? bracket() : factor() else { return nil }
       return apply("sqrt", to: term.quantity)
     case .word(let name):
       if let constant = Self.constants[name] {
         return Figure(text: constant).map { Quantity(figure: $0) }
       }
       calculated()
-      guard Self.functions[name] != nil, let term = power() else { return nil }
+      // A bracket is the whole argument, so that `ln(10)^2` is the square of a logarithm.
+      guard Self.functions[name] != nil, let term = next == .sign("(") ? bracket() : power() else {
+        return nil
+      }
       return apply(name, to: term.quantity)
     default: return nil
     }
+  }
+
+  private mutating func bracket() -> Term? {
+    guard take("("), let inside = sum(), take(")") || index == tokens.count else { return nil }
+    return inside
   }
 
   private func apply(_ name: String, to quantity: Quantity) -> Quantity? {
@@ -307,7 +356,12 @@ struct Parser {
       else { return nil }
       argument = turned
     }
-    guard let result = Figure(function(argument.near)) else { return nil }
+    if quantity.unit == nil, let exact = argument.exact, let result = Self.exactly(name, exact) {
+      return Quantity(figure: result)
+    }
+    let figure =
+      Self.turning.contains(name) ? Self.turn(name, argument) : Figure(function(argument.near))
+    guard let result = figure else { return nil }
     // The root of 144 is exactly 12.
     if let whole = result.whole { return Quantity(figure: Figure(Decimal(whole))) }
     return Quantity(figure: result)

@@ -15,7 +15,11 @@ package final class PasteboardWatch: ClipboardWatch {
   private let front: () -> String?
   private var watching: Task<Void, Never>?
   private var observer: (any NSObjectProtocol)?
+  /// For a test, which cannot make a program that is slow.
+  package var afterReading: () -> Void = {}
   private var seen = 0
+  /// The last copy that was handed over, until the next one.
+  private var kept: Copied?
   /// Every program that was in front since the last look. The copy can be from any of them.
   private var sources: Set<String> = []
 
@@ -46,7 +50,8 @@ package final class PasteboardWatch: ClipboardWatch {
   }
 
   package func start(
-    leavingOut: @escaping () -> Set<String>, copied: @escaping (Copied) -> Void
+    leavingOut: @escaping () -> Set<String>, copied: @escaping (Copied) -> Void,
+    withdrawn: @escaping (Copied) -> Void
   ) {
     stop()
     // What was there before was not copied for the history.
@@ -67,6 +72,7 @@ package final class PasteboardWatch: ClipboardWatch {
         try? await Task.sleep(for: pause, tolerance: pause / 4)
         guard !Task.isCancelled, let self else { return }
         if let found = look(leavingOut: leavingOut()) { copied(found) }
+        if let late = late() { withdrawn(late) }
       }
     }
   }
@@ -80,6 +86,10 @@ package final class PasteboardWatch: ClipboardWatch {
     observer = nil
   }
 
+  private var kinds: [String] {
+    items.flatMap(\.types).map(\.rawValue) + (pasteboard.types ?? []).map(\.rawValue)
+  }
+
   /// What is new and may be kept.
   package func look(leavingOut leftOut: Set<String>) -> Copied? {
     let count = pasteboard.changeCount
@@ -88,21 +98,52 @@ package final class PasteboardWatch: ClipboardWatch {
     guard count != seen else { return nil }
     seen = count
     guard access == .allowed else { return nil }
-    let types =
-      items.flatMap(\.types).map(\.rawValue)
-      + (pasteboard.types ?? []).map(\.rawValue)
     // The marks are read before anything else.
-    guard ClipRules.allows(types: types, sources: sources, leftOut: leftOut) else { return nil }
-    let found = read(types: Set(types))
+    guard ClipRules.allows(types: kinds, sources: sources, leftOut: leftOut) else { return nil }
+    let found = read()
+    afterReading()
+    // A program can mark a secret a moment after it wrote the text, so the marks are read once more.
+    guard ClipRules.allows(types: kinds, sources: sources, leftOut: leftOut) else { return nil }
     // Another copy came in between, so the marks can be those of the other one. The next look has the new one.
-    return pasteboard.changeCount == count ? found : nil
+    guard pasteboard.changeCount == count else { return nil }
+    kept = found
+    return found
+  }
+
+  /// The copy that was handed over when it has got a mark for a secret since, and nothing otherwise.
+  package func late() -> Copied? {
+    guard let copy = kept else { return nil }
+    let types = kinds
+    guard !ClipRules.markers.isDisjoint(with: types) || types.contains(ClipRules.own) else {
+      return nil
+    }
+    kept = nil
+    guard let main = copy.forms[.text] ?? copy.forms[.picture] else { return copy }
+    let now = autoreleasepool {
+      pasteboard.data(forType: copy.forms[.text] == nil ? .png : .string)
+    }
+    return now == nil || Digest.of(now ?? Data()) == Digest.of(main) ? copy : nil
   }
 
   private var items: [NSPasteboardItem] { pasteboard.pasteboardItems ?? [] }
 
-  private func read(types: Set<String>) -> Copied? {
+  /// One form at a time, and each is let go of as soon as it is known to be too much.
+  private func read() -> Copied? {
+    let types = Set(kinds)
     var forms: [Copied.Form: Data] = [:]
     var size: (width: Int, height: Int)?
+    var room = Copied.mostBytes
+    func fetch(_ type: NSPasteboard.PasteboardType, as form: Copied.Form) -> Bool {
+      let data: Data? = autoreleasepool {
+        guard let data = pasteboard.data(forType: type) else { return nil }
+        return data.count <= room ? data : Data()
+      }
+      guard let data else { return true }
+      guard !data.isEmpty else { return false }
+      room -= data.count
+      forms[form] = data
+      return true
+    }
     let files =
       types.contains(NSPasteboard.PasteboardType.fileURL.rawValue)
       ? items.prefix(Self.mostFiles).compactMap {
@@ -111,10 +152,10 @@ package final class PasteboardWatch: ClipboardWatch {
     if !files.isEmpty {
       forms[.files] = Data(files.joined(separator: "\n").utf8)
     } else {
-      if let text = pasteboard.string(forType: .string) { forms[.text] = Data(text.utf8) }
-      forms[.rich] = pasteboard.data(forType: .rtf)
-      forms[.page] = pasteboard.data(forType: .html)
-      if forms[.text] == nil, let picture = picture(types) {
+      guard fetch(.string, as: .text), fetch(.rtf, as: .rich), fetch(.html, as: .page) else {
+        return nil
+      }
+      if forms[.text] == nil, let picture = picture(types, room: room) {
         forms[.picture] = picture.data
         size = (picture.width, picture.height)
       }
@@ -125,13 +166,17 @@ package final class PasteboardWatch: ClipboardWatch {
     return copied.bytes > 0 && copied.bytes <= Copied.mostBytes ? copied : nil
   }
 
-  private func picture(_ types: Set<String>) -> (data: Data, width: Int, height: Int)? {
-    let png = pasteboard.data(forType: .png)
-    guard let data = png ?? pasteboard.data(forType: .tiff), data.count <= 10 * Copied.mostBytes,
-      let picture = NSBitmapImageRep(data: data),
-      let kept = png ?? picture.representation(using: .png, properties: [:])
-    else { return nil }
-    return (kept, picture.pixelsWide, picture.pixelsHigh)
+  private func picture(_ types: Set<String>, room: Int) -> (data: Data, width: Int, height: Int)? {
+    autoreleasepool {
+      let png = pasteboard.data(forType: .png)
+      if let png, png.count > room { return nil }
+      guard let data = png ?? pasteboard.data(forType: .tiff), data.count <= 10 * room,
+        let picture = NSBitmapImageRep(data: data),
+        let kept = png ?? picture.representation(using: .png, properties: [:]),
+        kept.count <= room
+      else { return nil }
+      return (kept, picture.pixelsWide, picture.pixelsHigh)
+    }
   }
 }
 
