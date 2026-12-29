@@ -57,7 +57,20 @@ package actor ClipStore {
     return Copied(forms: known, size: size, source: clip.source)
   }
 
+  /// A copy that was used comes first again.
+  package func use(_ id: UUID, at date: Date) throws {
+    guard var clip = clips.first(where: { $0.id == id }) else { return }
+    clip.date = date
+    try keep([clip] + clips.filter { $0.id != id })
+  }
+
   package func remove(_ id: UUID) throws { try keep(clips.filter { $0.id != id }) }
+
+  /// A copy that turned out to be a secret, in whatever form it was kept.
+  package func remove(copy: Copied) throws {
+    guard let probe = copy.clip(at: Date()) else { return }
+    try keep(clips.filter { !($0.digest == probe.digest && $0.kind == probe.kind) })
+  }
 
   package func removeAll() throws { try keep([]) }
 

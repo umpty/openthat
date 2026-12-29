@@ -38,6 +38,8 @@ A calculation has its answer in the line, and return copies it:
 | `255 in hex` | 0xFF |
 | `249 usd in eur` | With the rate of the day |
 
+What is not certainly a calculation gets no answer: dates, telephone numbers, and numbers that are too large or too small to be right.
+
 | Keys | |
 |---|---|
 | ↑ ↓ or ⇥ | Choose |

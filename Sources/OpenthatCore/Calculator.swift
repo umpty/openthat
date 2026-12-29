@@ -128,7 +128,7 @@ struct Quantity {
 }
 
 enum Token: Equatable {
-  case number(Decimal)
+  case number(Figure)
   case unit(Unit)
   case currency(String)
   case word(String)

@@ -107,6 +107,7 @@ package final class ClipModel {
       problem = "Could not copy"
       return changed()
     }
+    history.use(clip)
     finished()
     if around.paster.isAllowed { around.paster.paste() }
   }

@@ -60,14 +60,14 @@ Later: quick links and own scripts as commands, and taking over the quick links 
 
 | Fault | Test |
 |---|---|
-| A wrong answer of the calculator | `calculates`, `converts_measures`, `converts_money`, each against known values |
-| An answer for something that is none | `leaves_other_text_alone` |
+| A wrong answer of the calculator | `calculates`, `converts_measures`, `converts_money`, each against known values, and `never_shows_a_wrong_answer_for_thousands_of_sums` against Python on sums made by `tools/sums.py`, with functions, powers, factorials, very small and very large numbers |
+| An answer for something that is none | `leaves_other_text_alone`, `a_date_or_a_telephone_number_is_no_sum`, and `three_numbers_with_a_minus_or_a_slash_are_a_sum` for the other way round |
 | Old rates that look new | `renews_rates_after_a_day_and_keeps_the_old_ones_when_that_fails`. The day stands next to the answer |
 | A connection nobody asked for | `asks_for_rates_only_when_they_are_wanted`, and `live/main.swift` looks for one |
 | Rows that move while return is pressed | `programs_are_there_at_once_and_files_come_below` |
 | A name that lies about a file | `makes_one_honest_line` |
-| A password in the history | `never_keeps_what_is_marked_or_left_out`, `leaves_what_is_marked_or_from_a_program_that_is_left_out`, and `live/main.swift` looks for one on the disk |
-| A deleted copy that is still there | `what_is_deleted_is_gone_from_the_disk`, `says_when_a_copy_is_gone_or_cannot_be_deleted` |
+| A password in the history | `never_keeps_what_is_marked_or_left_out`, `leaves_what_is_marked_or_from_a_program_that_is_left_out`, `takes_a_copy_back_when_its_mark_comes_after_the_text`, `reads_the_marks_again_after_the_contents`, and `live/main.swift` looks for one on the disk |
+| A deleted copy that is still there | `what_is_deleted_is_gone_from_the_disk`, `deleting_never_leaves_its_text_behind`, `a_copy_that_is_pasted_is_no_new_copy`, `says_when_a_copy_is_gone_or_cannot_be_deleted` |
 | A snippet inside another word | `a_sign_works_at_once_and_a_word_when_it_is_whole` |
 | Keys that are remembered | `remembers_only_as_much_as_a_keyword_is_long` |
 | A shortcut that silently does nothing | `the_shortcut_says_why_it_does_not_work`, `live/main.swift` with another program that holds it |

@@ -39,6 +39,24 @@ final class Drawer {
 }
 
 struct ClipTests {
+  @Test func a_copy_that_was_used_goes_to_the_top() async {
+    let drawer = await Drawer([copy("one"), copy("two"), copy("three")])
+    #expect(drawer.titles == ["three", "two", "one"])
+    drawer.model.move(by: 2)
+    drawer.mac.now += 60
+    await drawer.model.use()
+    await drawer.done()
+    #expect(drawer.titles == ["one", "three", "two"])
+  }
+
+  @Test func takes_back_a_copy_that_gets_a_mark_for_a_secret_afterwards() async {
+    let drawer = await Drawer([copy("keep"), copy("hunter2")])
+    #expect(drawer.titles == ["hunter2", "keep"])
+    drawer.mac.withdrawn?(copy("hunter2"))
+    await drawer.done()
+    #expect(drawer.titles == ["keep"])
+  }
+
   @Test func finds_what_was_copied_by_any_word() async {
     let drawer = await Drawer([
       copy("Dock 4, gate opens at 07:30"), copy("https://example.org/tide-table"),

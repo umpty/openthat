@@ -111,7 +111,7 @@ if isIndexed {
   picture("file")
   check(
     "no question of macOS came for that",
-    run("/usr/bin/pgrep", "-x", "UserNotificationCenter").isEmpty)
+    !isAskingAboutUs())
   key(Key.enter)
   check("a file opens", waitFor(30) { front() == "TextEdit" } != nil, front())
   end("com.apple.TextEdit")

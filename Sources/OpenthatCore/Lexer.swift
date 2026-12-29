@@ -15,6 +15,8 @@ struct Lexer {
     "^": "^", "%": "%", "(": "(", ")": ")", "!": "!", "√": "√", "=": "=", "→": "→",
   ]
   private static let most = 100
+  private static let mostPower = 300
+  private static let mostOrder = 100
 
   /// Everything in the text, or nothing when one part of it has no meaning here.
   func tokens(_ text: String) -> [Token]? {
@@ -67,9 +69,43 @@ struct Lexer {
 
   /// Dates, telephone numbers and the like are no subtraction.
   private func looksLikeLabel(_ characters: [Character]) -> Bool {
-    let text = String(characters)
-    return text.firstMatch(of: /^\s*(\d+-\d+-\d+|\d+\/\d+\/\d+|0\d+[- \/]?\d*|\+?\d+( \d+)+)\s*$/)
-      != nil
+    let text = String(characters).trimmingCharacters(in: .whitespaces)
+    if text.firstMatch(of: /^(0\d+[- \/]?\d*|\+?\d+( \d+)+)$/) != nil { return true }
+    guard text.firstMatch(of: /^\+?\d+([-\/]\d+)+$/) != nil else { return false }
+    let separator = text.contains("/") ? "/" : "-"
+    guard !text.contains(separator == "/" ? "-" : "/") else { return false }
+    let parts = text.drop { $0 == "+" }.split(separator: Character(separator)).map(String.init)
+    if text.hasPrefix("+") || parts.count >= 4 { return true }
+    // Nobody writes a number with a zero in front.
+    if parts.contains(where: { $0.count > 1 && $0.hasPrefix("0") }) { return true }
+    let numbers = parts.compactMap { Int($0) }
+    guard numbers.count == parts.count else { return true }
+    let lengths = parts.map(\.count)
+    switch parts.count {
+    case 2:
+      // A month with its year, or the two halves of a telephone number.
+      let (first, second) = (numbers[0], numbers[1])
+      if lengths[0] == 4, lengths[1] <= 2, 1...12 ~= second { return true }
+      if lengths[1] == 4, lengths[0] <= 2, 1...12 ~= first { return true }
+      return separator == "-" && lengths[0] >= 3 && lengths[1] == 4
+    case 3:
+      return isDate(numbers, lengths) || separator == "-" && lengths == [3, 3, 4]
+    default: return false
+    }
+  }
+
+  /// Only what can be a day, a month and a year is taken for a date.
+  private func isDate(_ numbers: [Int], _ lengths: [Int]) -> Bool {
+    let isDay: (Int) -> Bool = { 1...31 ~= $0 }
+    let isMonth: (Int) -> Bool = { 1...12 ~= $0 }
+    let isTwos = lengths == [2, 2, 2]
+    if lengths[0] == 4 || isTwos, lengths[1] <= 2, lengths[2] <= 2,
+      isMonth(numbers[1]) && isDay(numbers[2])
+    {
+      return true
+    }
+    guard lengths[0] <= 2, lengths[1] <= 2, lengths[2] == 4 || isTwos else { return false }
+    return isDay(numbers[0]) && isMonth(numbers[1]) || isMonth(numbers[0]) && isDay(numbers[1])
   }
 
   /// The dollar of the country where the Mac is.
@@ -92,13 +128,13 @@ struct Lexer {
     character.isASCII && character.isNumber
   }
 
-  private func number(at index: Int, in characters: [Character]) -> (Decimal, Int)? {
+  private func number(at index: Int, in characters: [Character]) -> (Figure, Int)? {
     if characters[index] == "0", index + 1 < characters.count,
       let radix = ["x": 16, "b": 2, "o": 8][characters[index + 1].lowercased()]
     {
       let digits = characters[(index + 2)...].prefix { $0.isHexDigit }
       let end = index + 2 + digits.count
-      if let value = UInt64(String(digits), radix: radix) { return (Decimal(value), end) }
+      if let value = UInt64(String(digits), radix: radix) { return (Figure(Decimal(value)), end) }
       return nil
     }
     var end = index
@@ -119,6 +155,8 @@ struct Lexer {
       end += 1
     }
     guard var value = notation.read(text) else { return nil }
+    var near: Double?
+    var exact: Decimal?
     if end < characters.count, characters[end] == "e" || characters[end] == "E" {
       var next = end + 1
       var sign = 1
@@ -127,9 +165,27 @@ struct Lexer {
         next += 1
       }
       let digits = characters[next...].prefix(while: isDigit)
-      if let power = Int(String(digits)), power <= 100 {
-        value *= Decimal(sign: .plus, exponent: sign * power, significand: 1)
+      if let power = Int(String(digits)), power <= Self.mostPower {
+        let scaled = Double("\(value)e\(sign * power)")
+        guard let scaled, scaled.isFinite,
+          scaled.magnitude >= Double.leastNormalMagnitude || value.isZero
+        else { return nil }
+        near = scaled
         end = next + digits.count
+        if value.isZero || value.order + sign * power < Self.mostOrder,
+          value.order + sign * power > -Self.mostOrder
+        {
+          let moved = value * Decimal(sign: .plus, exponent: sign * power, significand: 1)
+          if !moved.isNaN, moved.isZero == value.isZero,
+            (NSDecimalNumber(decimal: moved).doubleValue - scaled).magnitude
+              <= 1e-9 * scaled.magnitude
+          {
+            exact = moved
+          }
+        } else {
+          exact = nil
+        }
+        if exact == nil, near != nil, value.isZero { exact = 0 }
       }
     } else if end < characters.count,
       let factor = ["k": 1000, "K": 1000, "M": 1_000_000][characters[end]],
@@ -138,7 +194,8 @@ struct Lexer {
       value *= Decimal(factor)
       end += 1
     }
-    return value.isNaN ? nil : (value, end)
+    if let near { return (Figure(exact: exact, near: near), end) }
+    return value.isNaN ? nil : (Figure(value), end)
   }
 
   /// The longest unit that starts here and is not a part of a longer word.

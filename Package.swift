@@ -46,6 +46,7 @@ let package = Package(
     .testTarget(
       name: "OpenthatCoreTests",
       dependencies: ["OpenthatCore"],
+      exclude: ["sums.tsv"],
       swiftSettings: settings
     ),
     .testTarget(

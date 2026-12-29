@@ -52,6 +52,7 @@ final class FakeMac: Catalog, FileFinder, Opener, SymbolSource, RatesSource, Cli
   var asks: [String] = []
   private(set) var copied: ((Copied) -> Void)?
   private(set) var leavingOut: (() -> Set<String>)?
+  private(set) var withdrawn: ((Copied) -> Void)?
   var isAllowed = false
   var written: Copied?
   var pastes = 0
@@ -112,9 +113,13 @@ final class FakeMac: Catalog, FileFinder, Opener, SymbolSource, RatesSource, Cli
   }
   func openSettings() { hasOpenedSettings = true }
 
-  func start(leavingOut: @escaping () -> Set<String>, copied: @escaping (Copied) -> Void) {
+  func start(
+    leavingOut: @escaping () -> Set<String>, copied: @escaping (Copied) -> Void,
+    withdrawn: @escaping (Copied) -> Void
+  ) {
     self.leavingOut = leavingOut
     self.copied = copied
+    self.withdrawn = withdrawn
   }
   func stop() { copied = nil }
   func ask() { asks.append("asked") }
