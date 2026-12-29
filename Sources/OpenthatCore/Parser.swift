@@ -337,7 +337,17 @@ struct Parser {
       guard Self.functions[name] != nil, let term = next == .sign("(") ? bracket() : power() else {
         return nil
       }
-      return apply(name, to: term.quantity)
+      var argument = term.quantity
+      // A unit right behind the bracket can only be the one of the angle, and a function that has no angle gives no
+      // answer with one, instead of one for another sum.
+      if let behind = next, !behind.isWish, behind.isUnit {
+        guard Self.turning.contains(name), argument.unit == nil, case .unit(let unit) = behind,
+          unit.dimension == .angle
+        else { return nil }
+        argument.unit = unit
+        index += 1
+      }
+      return apply(name, to: argument)
     default: return nil
     }
   }

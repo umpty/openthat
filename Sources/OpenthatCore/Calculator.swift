@@ -134,6 +134,13 @@ enum Token: Equatable {
   case word(String)
   case sign(Character)
 
+  var isUnit: Bool {
+    switch self {
+    case .unit, .currency: true
+    default: false
+    }
+  }
+
   /// Whether a wished unit can follow it.
   var isWish: Bool {
     switch self {

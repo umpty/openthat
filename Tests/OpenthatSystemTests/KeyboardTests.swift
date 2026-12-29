@@ -99,6 +99,22 @@ import Testing
     #expect(pasteboard.data(forType: .rtf) == Data("{\\rtf1 before}".utf8))
   }
 
+  /// What the user copied is in the history already, so giving it back to the clipboard is no new copy: one that was
+  /// deleted from the history would come back.
+  @Test func giving_the_clipboard_back_is_no_new_copy() async throws {
+    let pasteboard = NSPasteboard.withUniqueName()
+    defer { pasteboard.releaseGlobally() }
+    pasteboard.clearContents()
+    pasteboard.setString("deleted from the history", forType: .string)
+    let watch = PasteboardWatch(pasteboard: pasteboard, front: { "com.example.editor" })
+    _ = watch.look(leavingOut: [])
+    keyboard(pasteboard, isPassword: false, Typed()).insert(
+      Insertion(text: "one\ntwo", erasing: 0, back: 0))
+    try await Task.sleep(for: .seconds(1))
+    #expect(pasteboard.string(forType: .string) == "deleted from the history")
+    #expect(watch.look(leavingOut: []) == nil)
+  }
+
   @Test func leaves_what_somebody_copied_meanwhile() async throws {
     let pasteboard = NSPasteboard.withUniqueName()
     defer { pasteboard.releaseGlobally() }

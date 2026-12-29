@@ -94,6 +94,20 @@ struct PasteboardTests {
     #expect(desk.watch.look(leavingOut: [])?.text == "third")
   }
 
+  @Test func asks_for_no_other_form_once_one_is_too_large() {
+    let desk = Desk()
+    _ = desk.watch.look(leavingOut: [])
+    desk.put(String(repeating: "x", count: Copied.mostBytes + 1))
+    desk.pasteboard.setData(Data("{\\rtf1 a}".utf8), forType: .rtf)
+    desk.pasteboard.setString("<b>a</b>", forType: .html)
+    #expect(desk.watch.look(leavingOut: []) == nil)
+    #expect(desk.watch.asked == ["public.utf8-plain-text"])
+    // One that fits is read in every form, and a picture only when there is no text.
+    desk.put("fits")
+    #expect(desk.watch.look(leavingOut: [])?.text == "fits")
+    #expect(desk.watch.asked == ["public.utf8-plain-text", "public.rtf", "public.html"])
+  }
+
   @Test func lets_go_of_a_large_copy_at_once() {
     let desk = Desk()
     _ = desk.watch.look(leavingOut: [])
@@ -107,7 +121,7 @@ struct PasteboardTests {
     #expect(desk.watch.look(leavingOut: []) == nil)
     let after = Footprint.now
     // The system keeps the one form that was fetched until the next copy, and this program no other.
-    #expect(after - before < 200_000_000, "\(before / 1_000_000) MB, then \(after / 1_000_000) MB")
+    #expect(after - before < 170_000_000, "\(before / 1_000_000) MB, then \(after / 1_000_000) MB")
   }
 
   @Test func every_form_survives_the_way_back() throws {

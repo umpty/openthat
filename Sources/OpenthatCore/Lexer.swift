@@ -16,6 +16,8 @@ struct Lexer {
   ]
   private static let most = 100
   private static let mostPower = 300
+  /// What a four figure number in front of a month or behind it can be, for a date.
+  private static let years = 1900...2100
   private static let mostOrder = 100
 
   /// Everything in the text, or nothing when one part of it has no meaning here.
@@ -85,9 +87,9 @@ struct Lexer {
     case 2:
       // A month with its year, or the two halves of a telephone number.
       let (first, second) = (numbers[0], numbers[1])
-      if lengths[0] == 4, lengths[1] <= 2, 1...12 ~= second { return true }
-      if lengths[1] == 4, lengths[0] <= 2, 1...12 ~= first { return true }
-      return separator == "-" && lengths[0] >= 3 && lengths[1] == 4
+      if lengths[0] == 4, Self.years ~= first, lengths[1] <= 2, 1...12 ~= second { return true }
+      if lengths[1] == 4, Self.years ~= second, lengths[0] <= 2, 1...12 ~= first { return true }
+      return separator == "-" && lengths == [3, 4]
     case 3:
       return isDate(numbers, lengths) || separator == "-" && lengths == [3, 3, 4]
     default: return false
@@ -99,12 +101,14 @@ struct Lexer {
     let isDay: (Int) -> Bool = { 1...31 ~= $0 }
     let isMonth: (Int) -> Bool = { 1...12 ~= $0 }
     let isTwos = lengths == [2, 2, 2]
-    if lengths[0] == 4 || isTwos, lengths[1] <= 2, lengths[2] <= 2,
+    let isYearFirst = lengths[0] == 4 && Self.years ~= numbers[0]
+    let isYearLast = lengths[2] == 4 && Self.years ~= numbers[2]
+    if isYearFirst || isTwos, lengths[1] <= 2, lengths[2] <= 2,
       isMonth(numbers[1]) && isDay(numbers[2])
     {
       return true
     }
-    guard lengths[0] <= 2, lengths[1] <= 2, lengths[2] == 4 || isTwos else { return false }
+    guard lengths[0] <= 2, lengths[1] <= 2, isYearLast || isTwos else { return false }
     return isDay(numbers[0]) && isMonth(numbers[1]) || isMonth(numbers[0]) && isDay(numbers[1])
   }
 

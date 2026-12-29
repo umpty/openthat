@@ -197,10 +197,16 @@ struct Notation {
   private func scientific(_ value: Double) -> (shown: String, plain: String)? {
     guard value.isFinite else { return nil }
     let parts = value.magnitude.description.split(separator: "e")
-    guard parts.count == 2, let order = Int(parts[1]),
+    guard parts.count == 2, var order = Int(parts[1]),
       let mantissa = Decimal(string: String(parts[0]), locale: Figure.plain)
     else { return nil }
-    let rounded = mantissa.rounded(.plain, places: Self.mostFigures - 1).description
+    var carried = mantissa.rounded(.plain, places: Self.mostFigures - 1)
+    // Rounding can carry into a new figure in front.
+    if carried >= 10 {
+      carried = carried.rounded(.plain, places: Self.mostFigures - 2) / 10
+      order += 1
+    }
+    let rounded = carried.description
     let digits = rounded.contains(".") ? rounded.trimmingSuffix("0") : rounded[...]
     let plain = digits.trimmingSuffix(".")
     let text = (value < 0 ? "-" : "") + plain
