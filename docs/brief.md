@@ -17,16 +17,16 @@ People who use a Mac all day with their hands on the keyboard, open the same thi
 
 ## Prior art
 
-Judged from their manuals, pages, repositories and issues. None was run beside this one, so nothing here is said about their speed.
+Judged from their manuals, pages, repositories and issues.
 
-| Tool | Used or read | Gets right | Gets wrong | We take |
-|---|---|---|---|---|
-| Raycast | Read | The most complete one: search, calculator, clipboard, snippets and windows behind one shortcut. Learns what is chosen | An account, a shop and paid assistants around it. Closed. Its export with everything is encrypted, that of snippets and quick links is not | One shortcut for all of it, and its open exports |
-| Alfred | Read | Quick, calm, works without an account | Clipboard, snippets and more are paid. Windows need work of others | How little it shows |
-| Spotlight | Read | Always there, and its index is the best one for files | Mixes programs with the web, mail and suggestions. No way to leave out programs of macOS such as Stocks | Its index |
-| SuperCmd 1.0.26 (MIT) | Read | Open, reads the export of Raycast, runs its extensions | A download of about 160 MB. Asks to watch all input for its shortcut. Assistants and dictation | Nothing |
-| Vicinae 0.31 (GPL) | Read | Open, on several systems, much used | A download of 37 MB for macOS, where it is young. No code of it can be used here | Nothing |
-| Maccy, Rectangle | Read | Each does one thing well: the clipboard, the windows | Two programs, two shortcuts to remember, two permissions | Their limits, as a scope |
+| Tool | Gets right | Gets wrong | We take |
+|---|---|---|---|
+| Raycast | The most complete one: search, calculator, clipboard, snippets and windows behind one shortcut. Learns what is chosen | An account, a shop and paid assistants around it. Closed. Its export with everything is encrypted, that of snippets and quick links is not | One shortcut for all of it, and its open exports |
+| Alfred | Quick, calm, works without an account | Clipboard, snippets and more are paid. Windows need work of others | How little it shows |
+| Spotlight | Always there, and its index is the best one for files | Mixes programs with the web, mail and suggestions. No way to leave out programs of macOS such as Stocks | Its index |
+| SuperCmd 1.0.26 (MIT) | Open, reads the export of Raycast, runs its extensions | A download of about 160 MB. Asks to watch all input for its shortcut. Assistants and dictation | Nothing |
+| Vicinae 0.31 (GPL) | Open, on several systems, much used | A download of 37 MB for macOS, where it is young. No code of it can be used here | Nothing |
+| Maccy, Rectangle | Each does one thing well: the clipboard, the windows | Two programs, two shortcuts to remember, two permissions | Their limits, as a scope |
 
 ## What makes this one worth using
 

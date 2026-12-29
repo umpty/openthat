@@ -39,3 +39,4 @@ OPENTHAT_MEASURE=1 swift test -c release -Xswiftc -enable-testing --filter Speed
 - Coverage is 80 percent. The window on the screen, opening programs, Spotlight and the shortcut are a thin shell that `make check` cannot run on the machine of a person. The live tests cover them.
 - There is no Xcode project and no App Sandbox. The reasons are in [docs/brief.md](docs/brief.md#deviations).
 - `.github/platforms` has macOS only, because everything here builds on its frameworks.
+- `release.yml` belongs to this project, because the one for Swift does not run `make bundle` and a release would have no disk image.
