@@ -61,7 +61,8 @@ func proveRepairs() {
     ("sin(1)^2+cos(1)^2", "1"), ("ln(10)^2", "5.30189811048"), ("round(2.6)^2", "9"),
     ("sqrt(9)!", "6"), ("1e-70*1e-70", "1e-140"), ("0.1^200", "1e-200"),
     ("577-185-157", "235"), ("100/10/2", "5"), ("10-4-3", "3"), ("555-1234", ""),
-    ("1-800-555-1234", ""), ("2026-12-31", ""),
+    ("1-800-555-1234", ""), ("2026-12-31", ""), ("sin(30)°", "0.5"), ("1000/12", "83.3333333333"),
+    ("2024-1998", "26"), ("sqrt(16) km", ""),
   ]
   for (typed, answer) in sums {
     _ = callLine()
@@ -97,6 +98,65 @@ func proveRepairs() {
   wait(3)
   check("what is marked a moment late is not kept", !isStored("late secret"))
   check("an ordinary copy is", isStored("an ordinary copy"))
+
+  // What the user copied stays when openthat writes on the clipboard itself.
+  func historyHas(_ text: String) -> Bool {
+    key(9, .maskAlternate)
+    _ = waitFor(5) { history() != nil }
+    wait(0.5)
+    let found = rows(history()).contains { $0.contains(text) }
+    key(Key.escape)
+    wait(0.3)
+    return found
+  }
+  func pasteFromHistory(_ typed: String) {
+    key(9, .maskAlternate)
+    _ = waitFor(5) { history() != nil }
+    wait(0.3)
+    type(typed)
+    wait(0.4)
+    key(Key.enter)
+    wait(1)
+  }
+  running("com.apple.TextEdit")?.activate()
+  _ = waitFor { front() == "TextEdit" }
+  var lost: [String] = []
+  for round in 0..<4 {
+    putCopy("latest QQ\(round)")
+    wait(1.5)
+    pasteFromHistory("latest QQ\(round)")
+    wait(2)
+    if !historyHas("latest QQ\(round)") { lost.append("pasted again \(round)") }
+  }
+  putCopy("older QQ words")
+  wait(1.5)
+  let image = NSImage(size: NSSize(width: 17, height: 16), flipped: false) { area in
+    NSColor.blue.setFill()
+    area.fill()
+    return true
+  }
+  NSPasteboard.general.clearContents()
+  NSPasteboard.general.writeObjects([image])
+  wait(1.5)
+  putCopy("latest QQ after the picture")
+  wait(1.5)
+  pasteFromHistory("picture")
+  wait(2)
+  if !historyHas("latest QQ after the picture") { lost.append("an older picture pasted") }
+  let file = URL.documentsDirectory.appending(path: "QQfile.txt")
+  try? Data("x".utf8).write(to: file)
+  NSPasteboard.general.clearContents()
+  NSPasteboard.general.writeObjects([file as NSURL])
+  wait(1.5)
+  running("com.apple.TextEdit")?.activate()
+  _ = waitFor { front() == "TextEdit" }
+  _ = callLine()
+  type("7*6")
+  wait(0.4)
+  key(Key.enter)
+  wait(2)
+  if !historyHas("QQfile") { lost.append("a file, then an answer") }
+  check("what the user copied stays when openthat writes on the clipboard", lost.isEmpty, "\(lost)")
 
   // A copy that is deleted right after it was pasted.
   putCopy("paste and delete")

@@ -54,7 +54,7 @@ What is not certainly a calculation gets no answer: dates, telephone numbers, an
 
 It is off until you switch it on in Settings, Clipboard. Then type `clipboard` in the line, or choose a shortcut for it. The list is on the left, the copied text, picture or files on the right, and typing searches. Return pastes into the program in front, and ⌘⌫ deletes.
 
-What a password manager marks as secret is never kept, and neither is anything copied while a known password manager or a program that you left out was in front. Copies are kept for 30 days unless you choose otherwise, at most 1,000 of them and 500 MB, in files that only your user can read and that Time Machine leaves out. A copy larger than 20 MB is not kept.
+What a password manager marks as secret is never kept, and neither is anything copied while a known password manager or a program that you left out was in front. Copies are kept for 30 days unless you choose otherwise, at most 1,000 of them and 500 MB, in files that only your user can read and that Time Machine leaves out. A copy larger than 20 MB is not kept. On macOS 27 the memory of the largest copy that was looked at stays in use until openthat ends: about 100 MB after large pictures, about 300 MB after a text of 100 MB, even when it is not kept. On macOS 15 it is given back at the next copy.
 
 macOS can keep a program from reading what others copied, in System Settings, Privacy & Security. Settings, Clipboard says so when that is the case, and then there is no history. Pasting needs Accessibility, which macOS asks for when you click Allow pasting. Until then return copies.
 

@@ -80,7 +80,7 @@ macOS 15, 26 and 27, on Apple silicon and Intel. The live tests run on Apple sil
 | From the first letter to the list, seen from outside | under 50 ms for 19 of 20 | `live/proof.swift` |
 | From the shortcut to the line | under 100 ms for 19 of 20 | `live/main.swift` |
 | Processor at rest | under 0.05 s in two minutes | `live/main.swift` |
-| Memory at rest | under 60 MB | `live/main.swift` |
+| Memory at rest | under 60 MB, except on macOS 27 after a very large copy: the system keeps what was fetched until openthat ends, about 100 MB after large pictures and 300 MB after a text of 100 MB | `live/main.swift`, `live/repairs.swift` |
 | Disk image | under 4 MB | `make bundle` |
 
 ## Design tokens
