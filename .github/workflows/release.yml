@@ -80,6 +80,11 @@ jobs:
           tar -czf "dist/$dir.tar.gz" "$dir"
         env:
           PLATFORM: ${{ matrix.platform }}
+      # The application and its disk image. Only files belong in a release.
+      - run: |
+          make bundle VERSION="${GITHUB_REF_NAME#v}"
+          rm -r dist/bin
+          test -s "dist/openthat-$GITHUB_REF_NAME-macos-universal.dmg"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dist-${{ matrix.platform }}
@@ -98,6 +103,7 @@ jobs:
         with:
           path: dist
           merge-multiple: true
+      - run: test -s "dist/openthat-$GITHUB_REF_NAME-macos-universal.dmg"
       - run: if [ -d dist ]; then cd dist && sha256sum -- * > checksums.txt; fi
       - id: assets
         run: test -d dist && echo present=true >> "$GITHUB_OUTPUT" || true
