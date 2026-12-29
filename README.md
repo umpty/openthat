@@ -4,8 +4,6 @@
 
 Opens applications, settings and files from one line, calculates, keeps a clipboard history and snippets, and arranges windows, for macOS.
 
-Not released yet.
-
 ## Install and update
 
 Needs macOS 15 or newer. Open the disk image and drag openthat to Applications. To update, quit openthat first and do the same.
