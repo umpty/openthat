@@ -175,6 +175,8 @@ package final class SystemKeyboard: Keyboard {
     Task {
       try? await Task.sleep(for: Self.beforeRestoring)
       guard pasteboard.changeCount == count else { return }
+      // The mark keeps it out of the history, where it is or is not as the user left it.
+      before.first?.setData(Data(), forType: .init(ClipRules.own))
       pasteboard.clearContents()
       pasteboard.writeObjects(before)
     }

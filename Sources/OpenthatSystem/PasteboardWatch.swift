@@ -18,9 +18,11 @@ package final class PasteboardWatch: ClipboardWatch {
   private var observer: (any NSObjectProtocol)?
   /// For a test, which cannot make a program that is slow.
   package var afterReading: () -> Void = {}
+  /// The forms that were fetched, for a test of what is not.
+  package private(set) var asked: [String] = []
   private var seen = 0
   /// The last copy that was handed over, until the next one.
-  private var kept: Copied?
+  private var kept: (copy: Copied, count: Int)?
   /// Every program that was in front since the last look. The copy can be from any of them.
   private var sources: Set<String> = []
 
@@ -100,6 +102,7 @@ package final class PasteboardWatch: ClipboardWatch {
     defer { sources = Set([front()].compactMap(\.self)) }
     guard count != seen else { return nil }
     seen = count
+    kept = nil
     guard access == .allowed else { return nil }
     // The marks are read before anything else.
     guard ClipRules.allows(types: kinds, sources: sources, leftOut: leftOut) else { return nil }
@@ -109,23 +112,21 @@ package final class PasteboardWatch: ClipboardWatch {
     guard ClipRules.allows(types: kinds, sources: sources, leftOut: leftOut) else { return nil }
     // Another copy came in between, so the marks can be those of the other one. The next look has the new one.
     guard pasteboard.changeCount == count else { return nil }
-    kept = found
+    kept = found.map { ($0, count) }
     return found
   }
 
-  /// The copy that was handed over when it has got a mark for a secret since, and nothing otherwise.
+  /// The copy that was handed over, when the very same copy has got a mark for a secret since. Anything that was written
+  /// on the clipboard after it, by anybody, is another copy and leaves it alone, and so is the mark of this program.
   package func late() -> Copied? {
-    guard let copy = kept else { return nil }
-    let types = kinds
-    guard !ClipRules.markers.isDisjoint(with: types) || types.contains(ClipRules.own) else {
+    guard let (copy, count) = kept else { return nil }
+    guard pasteboard.changeCount == count else {
+      kept = nil
       return nil
     }
+    guard !ClipRules.markers.isDisjoint(with: kinds) else { return nil }
     kept = nil
-    guard let main = copy.forms[.text] ?? copy.forms[.picture] else { return copy }
-    let now = autoreleasepool {
-      pasteboard.data(forType: copy.forms[.text] == nil ? .png : .string)
-    }
-    return now == nil || Digest.of(now ?? Data()) == Digest.of(main) ? copy : nil
+    return copy
   }
 
   private var items: [NSPasteboardItem] { pasteboard.pasteboardItems ?? [] }
@@ -133,10 +134,12 @@ package final class PasteboardWatch: ClipboardWatch {
   /// One form at a time, and each is let go of as soon as it is known to be too much.
   private func read() -> Copied? {
     let types = Set(kinds)
+    asked = []
     var forms: [Copied.Form: Data] = [:]
     var size: (width: Int, height: Int)?
     var room = Copied.mostBytes
     func fetch(_ type: NSPasteboard.PasteboardType, as form: Copied.Form) -> Bool {
+      asked.append(type.rawValue)
       let data: Data? = autoreleasepool {
         guard let data = pasteboard.data(forType: type) else { return nil }
         return data.count <= room ? data : Data()
@@ -170,7 +173,8 @@ package final class PasteboardWatch: ClipboardWatch {
   }
 
   private func picture(_ types: Set<String>, room: Int) -> (data: Data, width: Int, height: Int)? {
-    autoreleasepool {
+    asked.append("picture")
+    return autoreleasepool {
       let png = pasteboard.data(forType: .png)
       if let png, png.count > room { return nil }
       guard let data = png ?? pasteboard.data(forType: .tiff), data.count <= 10 * room,
